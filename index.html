@@ -925,6 +925,14 @@
           if (raw) {
             var parsed = JSON.parse(raw);
             if (parsed && Array.isArray(parsed.projects) && parsed.projects.length > 0 && Array.isArray(parsed.jobs)) {
+              // Otomatis tambahkan item DEFAULT_JOBS baru (mis. Pembesian Polos & Ulir) jika belum ada di localStorage lama
+              var existingIds = {};
+              parsed.jobs.forEach(function (jb) { existingIds[jb.id] = true; });
+              DEFAULT_JOBS.forEach(function (dj) {
+                if (!existingIds[dj.id]) {
+                  parsed.jobs.push(JSON.parse(JSON.stringify(dj)));
+                }
+              });
               return parsed;
             }
           }
