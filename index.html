@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <title>BINTANG TAKEOFF — Kalkulator Volume &amp; BOQ Bangunan</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-light: #64748b;
+      --navy: #0f172a;
+      --navy-hover: #1e293b;
+      --accent: #ea580c;
+      --accent-hover: #c2410c;
+      --accent-soft: #ffedd5;
+      --accent-text: #9a3412;
+      --emerald: #059669;
+      --emerald-soft: #d1fae5;
+      --emerald-text: #065f46;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --danger-text: #991b1b;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.1);
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.5;
+      padding-bottom: 84px; /* space for mobile bottom nav */
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .num { font-variant-numeric: tabular-nums; }
+
+    /* Top Header */
+    .topbar {
+      background: var(--navy);
+      color: #fff;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: var(--shadow-md);
+    }
+
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: var(--accent);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-name { font-size: 16px; font-weight: 800; letter-spacing: 0.02em; }
+    .brand-proj {
+      font-size: 12px; color: #cbd5e1;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 210px;
+    }
+
+    .offline-chip {
+      font-size: 11px; font-weight: 700;
+      padding: 5px 10px; border-radius: 999px;
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35);
+      white-space: nowrap;
+    }
+
+    /* Desktop Top Nav */
+    .desktop-nav {
+      display: none;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .desktop-nav-inner {
+      max-width: 1120px; margin: 0 auto; padding: 0 16px;
+      display: flex; gap: 6px;
+    }
+
+    /* Mobile Bottom Nav (One-handed friendly) */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border-strong);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 50;
+      padding-bottom: env(safe-area-inset-bottom, 0);
+      box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.08);
+    }
+
+    .bnav-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; padding: 10px 4px; min-height: 60px;
+      background: transparent; border: none; color: var(--text-light);
+      font-size: 11px; font-weight: 600; font-family: var(--font);
+      cursor: pointer;
+    }
+
+    .bnav-btn.active { color: var(--accent); }
+
+    .dnav-btn {
+      padding: 13px 16px; background: transparent; border: none;
+      border-bottom: 3px solid transparent;
+      font-size: 14px; font-weight: 600; color: var(--text-muted);
+      cursor: pointer; font-family: var(--font);
+    }
+    .dnav-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    @media (min-width: 768px) {
+      body { padding-bottom: 32px; }
+      .bottom-nav { display: none; }
+      .desktop-nav { display: block; }
+    }
+
+    /* Container & Views */
+    .container { max-width: 1120px; margin: 0 auto; padding: 16px; }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Cards & Typography */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .card-title { font-size: 17px; font-weight: 700; color: var(--text); }
+    .card-sub { font-size: 13px; color: var(--text-light); margin-top: 2px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 768px) {
+      .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    /* Touch-friendly Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 46px; padding: 10px 16px;
+      font-size: 14px; font-weight: 700; font-family: var(--font);
+      border-radius: var(--radius-sm); border: 1px solid transparent;
+      cursor: pointer; text-decoration: none;
+      transition: background 0.15s, transform 0.05s;
+    }
+    .btn:active { transform: scale(0.99); }
+    .btn-block { width: 100%; }
+    .btn-sm { min-height: 36px; padding: 6px 12px; font-size: 13px; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-navy { background: var(--navy); color: #fff; }
+    .btn-navy:hover { background: var(--navy-hover); }
+    .btn-outline { background: var(--surface); color: var(--text); border-color: var(--border-strong); }
+    .btn-outline:hover { background: var(--surface-alt); }
+    .btn-danger { background: var(--danger-soft); color: var(--danger-text); border-color: #fecaca; }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+
+    /* Form Inputs */
+    .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%; min-height: 46px; padding: 10px 12px;
+      font-size: 15px; font-family: var(--font);
+      color: var(--text); background: var(--surface);
+      border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+    }
+    textarea { min-height: 72px; }
+    input:focus, select:focus, textarea:focus {
+      outline: none; border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.15);
+    }
+
+    /* Category Pills */
+    .cat-scroll {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 12px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .cat-pill {
+      flex-shrink: 0; min-height: 40px; padding: 8px 14px;
+      border-radius: 999px; border: 1px solid var(--border-strong);
+      background: var(--surface); color: var(--text-muted);
+      font-size: 13px; font-weight: 600; cursor: pointer; font-family: var(--font);
+    }
+    .cat-pill.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+    /* Job List Cards */
+    .job-list { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 680px) { .job-list { grid-template-columns: repeat(2, 1fr); } }
+
+    .job-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 14px; background: var(--surface-alt);
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      cursor: pointer; text-align: left; width: 100%; font-family: var(--font);
+      min-height: 60px;
+    }
+    .job-item:hover { border-color: var(--accent); background: #fff7ed; }
+    .job-item-title { font-size: 14.5px; font-weight: 700; color: var(--text); }
+    .job-item-meta { font-size: 12px; color: var(--text-light); margin-top: 2px; }
+
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; background: #e2e8f0; color: var(--text-muted);
+    }
+    .badge-accent { background: var(--accent-soft); color: var(--accent-text); }
+    .badge-green { background: var(--emerald-soft); color: var(--emerald-text); }
+
+    /* Multi-row Measurement Box */
+    .measure-row {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .measure-row-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px; font-size: 13px; font-weight: 700; color: var(--text-muted);
+    }
+    .measure-inputs {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+    }
+    @media (min-width: 640px) {
+      .measure-inputs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
+    /* Result Summary Card */
+    .result-hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #fff; border-radius: var(--radius); padding: 18px; margin-bottom: 14px;
+    }
+    .result-hero-label { font-size: 12px; color: #94a3b8; text-transform: uppercase; font-weight: 700; }
+    .result-hero-val { font-size: 28px; font-weight: 800; margin-top: 4px; color: #fb923c; }
+    .result-hero-formula {
+      margin-top: 10px; padding: 8px 10px; border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08); font-family: var(--mono); font-size: 12px; color: #e2e8f0;
+    }
+
+    /* Alert */
+    .alert {
+      padding: 12px; border-radius: var(--radius-sm); font-size: 13.5px; margin-bottom: 12px;
+    }
+    .alert-danger { background: var(--danger-soft); color: var(--danger-text); border: 1px solid #fecaca; }
+    .alert-info { background: #e0f2fe; color: #075985; border: 1px solid #bae6fd; }
+
+    /* BOQ Table & Cards */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; text-align: left; }
+    th {
+      background: var(--surface-alt); padding: 10px 12px;
+      border-bottom: 1px solid var(--border); font-weight: 700; color: var(--text-muted); white-space: nowrap;
+    }
+    td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tr.cat-row td { background: #f1f5f9; font-weight: 800; color: var(--navy); }
+
+    /* Project List */
+    .proj-card {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+      background: var(--surface-alt); margin-bottom: 10px;
+    }
+    .proj-card.active-proj { border-color: var(--accent); background: #fff7ed; }
+
+    /* Modal & Toast */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); border-radius: var(--radius);
+      max-width: 540px; width: 100%; max-height: 88vh; overflow-y: auto; padding: 18px;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
+    }
+    .modal-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+
+    .toast-wrap {
+      position: fixed; bottom: 76px; left: 16px; right: 16px; z-index: 120;
+      display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
+    }
+    @media (min-width: 768px) { .toast-wrap { bottom: 20px; align-items: flex-end; } }
+    .toast {
+      background: var(--navy); color: #fff; padding: 10px 16px; border-radius: var(--radius-sm);
+      font-size: 13.5px; font-weight: 600; box-shadow: var(--shadow-md);
+      border-left: 4px solid var(--accent); max-width: 380px;
+    }
+    .toast.ok { border-left-color: var(--emerald); }
+    .toast.err { border-left-color: var(--danger); }
+
+    /* Print / Export PDF Styling */
+    .print-only { display: none; }
+    @media print {
+      body { background: #fff; padding: 0; font-size: 12px; }
+      .topbar, .desktop-nav, .bottom-nav, .no-print { display: none !important; }
+      .view { display: none !important; }
+      #view-boq { display: block !important; }
+      .card { border: none; box-shadow: none; padding: 0; }
+      .print-only { display: block; margin-bottom: 16px; border-bottom: 2px solid #0f172a; padding-bottom: 10px; }
+      .table-wrap { border: 1px solid #94a3b8; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+        </div>
+        <div style="min-width:0;">
+          <div class="brand-name">BINTANG TAKEOFF</div>
+          <div class="brand-proj" id="topProjectName">Proyek Rumah Tinggal</div>
+        </div>
+      </div>
+      <span class="offline-chip">Offline Ready</span>
+    </div>
+  </header>
+
+  <nav class="desktop-nav" aria-label="Navigasi Desktop">
+    <div class="desktop-nav-inner">
+      <button type="button" class="dnav-btn active" data-nav="beranda">Beranda</button>
+      <button type="button" class="dnav-btn" data-nav="hitung">Hitung Volume</button>
+      <button type="button" class="dnav-btn" data-nav="boq">Daftar BOQ</button>
+      <button type="button" class="dnav-btn" data-nav="database">Database &amp; Backup</button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- ==================== 1. BERANDA ==================== -->
+    <section id="view-beranda" class="view active">
+      <div class="card" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color:#fff;">
+        <div style="font-size:12px; color:#94a3b8; font-weight:700; text-transform:uppercase;">Proyek Aktif</div>
+        <div style="font-size:22px; font-weight:800; margin-top:4px;" id="homeProjName">Proyek Rumah Tinggal</div>
+        <div style="font-size:13px; color:#cbd5e1; margin-top:4px;" id="homeProjSummary">0 pekerjaan telah dihitung</div>
+        <div class="btn-row" style="margin-top:16px;">
+          <button type="button" class="btn btn-primary" id="btnContinueLast" style="flex:1;">Lanjutkan Pekerjaan Terakhir</button>
+          <button type="button" class="btn btn-outline" id="btnNewProjectHome" style="background:rgba(255,255,255,0.1); color:#fff; border-color:rgba(255,255,255,0.25);">+ Proyek Baru</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Ringkasan Proyek</div>
+          <div class="card-sub">Rekap cepat perhitungan yang sudah masuk BOQ</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px;">
+            <div style="padding:12px; background:var(--surface-alt); border-radius:8px; border:1px solid var(--border);">
+              <div style="font-size:12px; color:var(--text-light); font-weight:600;">Item Pekerjaan</div>
+              <div style="font-size:24px; font-weight:800;" class="num" id="homeCountItems">0</div>
+            </div>
+            <div style="padding:12px; background:var(--surface-alt); border-radius:8px; border:1px solid var(--border);">
+              <div style="font-size:12px; color:var(--text-light); font-weight:600;">Total Biaya (Opsional)</div>
+              <div style="font-size:18px; font-weight:800; margin-top:4px;" class="num" id="homeTotalCost">Rp 0</div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-navy btn-block" id="btnGoToBoq" style="margin-top:12px;">Lihat Daftar BOQ &amp; Export</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Daftar Proyek Sebelumnya</div>
+          <div class="card-sub">Ketuk proyek untuk membuka kembali</div>
+          <div id="homeProjectList" style="margin-top:12px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. HITUNG VOLUME ==================== -->
+    <section id="view-hitung" class="view">
+      <!-- Step A: Pilih Pekerjaan -->
+      <div id="stepSelectJob">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <div>
+              <div class="card-title">Pilih Pekerjaan Bangunan</div>
+              <div class="card-sub">Cari nama pekerjaan atau pilih kategori di bawah</div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="btnAddCustomJob">+ Tambah Pekerjaan Sendiri</button>
+          </div>
+
+          <div class="form-group">
+            <input type="text" id="jobSearchInput" placeholder="Cari pekerjaan... (mis. galian, pile cap, bata, pipa, saklar)" />
+          </div>
+
+          <div class="cat-scroll" id="categoryPills"></div>
+          <div class="job-list" id="jobListContainer"></div>
+        </div>
+      </div>
+
+      <!-- Step B: Form Kalkulator Pekerjaan -->
+      <div id="stepCalcJob" style="display:none;">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;">
+            <button type="button" class="btn btn-outline btn-sm" id="btnBackToJobList">&larr; Ganti Pekerjaan</button>
+            <span class="badge badge-accent" id="calcJobCategory">Kategori</span>
+          </div>
+
+          <div class="card-title" id="calcJobTitle">Nama Pekerjaan</div>
+          <div class="card-sub" id="calcJobFormulaInfo">Rumus: -</div>
+
+          <div style="margin-top:14px;">
+            <div class="form-group">
+              <label for="calcCustomName">Nama Item di BOQ (bisa diubah)</label>
+              <input type="text" id="calcCustomName" />
+            </div>
+
+            <div id="measureRowsContainer"></div>
+
+            <button type="button" class="btn btn-outline btn-block" id="btnAddMeasureRow" style="margin-bottom:14px;">+ Tambah Ukuran Lain untuk Pekerjaan Ini</button>
+
+            <div id="calcValidationAlert"></div>
+
+            <div class="grid-2">
+              <div class="form-group">
+                <label for="calcUnitSelect">Satuan Hasil</label>
+                <select id="calcUnitSelect"></select>
+              </div>
+              <div class="form-group">
+                <label for="calcUnitPrice">Harga Satuan (Opsional, Rp)</label>
+                <input type="number" min="0" step="any" id="calcUnitPrice" placeholder="Kosongkan jika belum ada" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="calcNotes">Catatan (Opsional)</label>
+              <input type="text" id="calcNotes" placeholder="Contoh: Lantai 1 area ruang tamu" />
+            </div>
+
+            <div class="result-hero">
+              <div class="result-hero-label">Hasil Akhir Total</div>
+              <div class="result-hero-val num" id="calcLiveResult">0,00</div>
+              <div style="font-size:13px; color:#cbd5e1; margin-top:2px;" id="calcLiveCost"></div>
+              <div class="result-hero-formula" id="calcLiveFormula">Rumus: -</div>
+            </div>
+
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary" id="btnSaveToBoq" style="flex:1;">Simpan ke BOQ</button>
+              <button type="button" class="btn btn-outline" id="btnResetCalcForm">Reset</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. DAFTAR BOQ ==================== -->
+    <section id="view-boq" class="view">
+      <div class="print-only">
+        <h2 style="font-size:18px; margin-bottom:4px;">BILL OF QUANTITIES (BOQ) — BINTANG TAKEOFF</h2>
+        <div id="printProjectHeader" style="font-size:13px; color:#334155;"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;" class="no-print">
+          <div>
+            <div class="card-title">Daftar BOQ &amp; Rekap Volume</div>
+            <div class="card-sub" id="boqProjectSub">Proyek Aktif</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="btnToggleGroupCat">Kelompokkan: Ya</button>
+            <button type="button" class="btn btn-navy btn-sm" id="btnExportExcel">Export Excel</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btnExportPdf">Export PDF</button>
+          </div>
+        </div>
+
+        <div id="boqSummaryBanner" class="alert alert-info" style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;"></div>
+        <div id="boqTableContainer"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. DATABASE & BACKUP ==================== -->
+    <section id="view-database" class="view">
+      <div class="card">
+        <div class="card-title">Backup &amp; Restore Data Proyek</div>
+        <div class="card-sub">Data tersimpan otomatis di perangkat. Gunakan backup JSON untuk memindahkan ke HP/PC lain.</div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-navy btn-sm" id="btnExportBackup">Export Backup Proyek (.json)</button>
+          <label class="btn btn-outline btn-sm" style="margin:0;">
+            Import Backup (.json)
+            <input type="file" id="inputImportBackup" accept=".json,application/json" style="display:none;" />
+          </label>
+          <button type="button" class="btn btn-danger btn-sm" id="btnResetDatabase">Reset Database Bawaan</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <div>
+            <div class="card-title">Database Pekerjaan (23 Kategori)</div>
+            <div class="card-sub">Edit pekerjaan atau tambahkan pekerjaan baru sesuai kebutuhan proyek</div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="btnDbAddJob">+ Tambah Pekerjaan</button>
+        </div>
+        <div class="form-group">
+          <input type="text" id="dbJobSearch" placeholder="Cari di database pekerjaan..." />
+        </div>
+        <div id="dbJobList"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav" aria-label="Navigasi Utama">
+    <button type="button" class="bnav-btn active" data-nav="beranda">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Beranda</span>
+    </button>
+    <button type="button" class="bnav-btn" data-nav="hitung">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="16" y2="16"/></svg>
+      <span>Hitung</span>
+    </button>
+    <button type="button" class="bnav-btn" data-nav="boq">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+      <span>BOQ</span>
+    </button>
+    <button type="button" class="bnav-btn" data-nav="database">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+      <span>Database</span>
+    </button>
+  </nav>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="card-title" id="modalTitle">Modal</div>
+        <button type="button" class="btn btn-outline btn-sm" id="modalCloseBtn">Tutup</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+       * 1. 23 KATEGORI PEKERJAAN LENGKAP (Persiapan s/d Testing & Commissioning)
+       * ===================================================================== */
+      var CATEGORIES = [
+        'Pekerjaan Persiapan',
+        'Pekerjaan Tanah',
+        'Pekerjaan Pondasi',
+        'Pekerjaan Beton',
+        'Pekerjaan Struktur Baja',
+        'Pekerjaan Dinding',
+        'Pekerjaan Plester dan Acian',
+        'Pekerjaan Waterproofing',
+        'Pekerjaan Lantai',
+        'Pekerjaan Plafon',
+        'Pekerjaan Atap',
+        'Pekerjaan Pintu dan Jendela',
+        'Pekerjaan Kaca dan Aluminium',
+        'Pekerjaan Pengecatan',
+        'Pekerjaan Finishing',
+        'Pekerjaan Plumbing',
+        'Pekerjaan Sanitair',
+        'Pekerjaan Elektrikal',
+        'Pekerjaan HVAC',
+        'Pekerjaan Fire Protection',
+        'Pekerjaan Mekanikal',
+        'Pekerjaan Jalan dan Landscape',
+        'Pekerjaan Testing dan Commissioning'
+      ];
+
+      /* Metode Hitung:
+       * - 'volume': P x L x T x Jml (m3)
+       * - 'volume_trapesium': ((La + Lb)/2) x T x P x Jml (m3)
+       * - 'luas': P x L x Jml (m2)
+       * - 'luas_dinding': ((P x T) - Bukaan) x Jml (m2)
+       * - 'panjang': P x Jml (m)
+       * - 'berat_baja': P x BeratPerMeter x Jml (kg)
+       * - 'jumlah': Jml (unit/titik/bh/set)
+       * - 'manual': NilaiManual (ls/m2/m3/unit)
+       */
+      var DEFAULT_JOBS = [
+        // 1. Persiapan
+        { id: 'j-1', name: 'Pembersihan Lahan & Kupas Tanah', category: 'Pekerjaan Persiapan', unit: 'm2', method: 'luas', formulaLabel: 'Panjang x Lebar x Jumlah' },
+        { id: 'j-2', name: 'Pemasangan Bouwplank / Pengukuran', category: 'Pekerjaan Persiapan', unit: 'm', method: 'panjang', formulaLabel: 'Panjang Keliling x Jumlah' },
+        { id: 'j-3', name: 'Pagar Proyek Sementara', category: 'Pekerjaan Persiapan', unit: 'm', method: 'panjang', formulaLabel: 'Panjang x Jumlah' },
+        { id: 'j-4', name: 'Direksi Keet & Gudang Proyek', category: 'Pekerjaan Persiapan', unit: 'm2', method: 'luas', formulaLabel: 'Panjang x Lebar x Jumlah' },
+        // 2. Tanah
+        { id: 'j-5', name: 'Galian Tanah Pondasi Menerus (Trapesium)', category: 'Pekerjaan Tanah', unit: 'm3', method: 'volume_trapesium', formulaLabel: '((Lebar Atas + Lebar Bawah) / 2) x Tinggi x Panjang x Jumlah' },
+        { id: 'j-6', name: 'Galian Tanah Pondasi Setempat / Pile Cap', category: 'Pekerjaan Tanah', unit: 'm3', method: 'volume', formulaLabel: 'Panjang x Lebar x Tinggi x Jumlah' },
+        { id: 'j-7', name: 'Urugan Tanah Kembali / Peninggian Lantai', category: 'Pekerjaan Tanah', unit: 'm3', method: 'volume', formulaLabel: 'Panjang x Lebar x Tinggi x Jumlah' },
+        { id: 'j-8', name: 'Urugan Pasir Bawah Pondasi / Lantai', category: 'Pekerjaan Tanah', unit: 'm3', method: 'volume', formulaLabel: 'Panjang x Lebar x Tebal x Jumlah' },
+        // 3. Pondasi
+        { id: 'j-9', name: 'Pasangan Batu Kali / Pondasi Menerus', category: 'Pekerjaan Pondasi', unit: 'm3', method: 'volume_trapesium', formulaLabel: '((Lebar Atas + Lebar Bawah) / 2) x Tinggi x Panjang x Jumlah' },
+        { id: 'j-10', name: 'Aan stamped / Batu Kosong', category: 'Pekerjaan Pondasi', unit: 'm3', method: 'volume', formulaLabel: 'Panjang x Lebar x Tinggi x Jumlah' },
+        { id: 'j-11', name: 'Pemancangan Tiang Pancang / Bore Pile', category: 'Pekerjaan Pondasi', unit: 'm', method: 'panjang', formulaLabel: 'Kedalaman per Titik x Jumlah Titik' },
+        // 4. Beton
+        { id: 'j-12', name: 'Beton Footplat / Tapak', category: 'Pekerjaan Beton', unit: 'm3', method: 'volume', formulaLabel: 'Panjang x Lebar x Tinggi x Jumlah' },
+        { id: 'j-13', name: 'Beton Pile Cap', category: 'Pekerjaan Beton', unit: 'm3', method: 'volume', formulaLabel: 'Panjang x Lebar x Tinggi x Jumlah' },
+        { id: 'j-14', name: 'Beton Sloof', category: 'Pekerjaan Beton', unit: 'm3', method: 'volume', formulaLabel: 'Panjang x Lebar x Tinggi x Jumlah' },
+        { id: 'j-15', name: 'Beton Kolom Struktur', category: 'Pekerjaan Beton', unit: 'm3', method: 'volume', formulaLabel: 'Panjang x Lebar x Tinggi x Jumlah' },
+        { id: 'j-16', name: 'Beton Balok', category: 'Pekerjaan Beton', unit: 'm3', method: 'volume', formulaLabel: 'Panjang x Lebar x Tinggi x Jumlah' },
+        { id: 'j-17', name: 'Beton Plat Lantai / Dak', category: 'Pekerjaan Beton', unit: 'm3', method: 'volume', formulaLabel: 'Panjang x Lebar x Tebal x Jumlah' },
+        { id: 'j-18', name: 'Lantai Kerja Beton (B0)', category: 'Pekerjaan Beton', unit: 'm3', method: 'volume', formulaLabel: 'Panjang x Lebar x Tebal x Jumlah' },
+        // 5. Struktur Baja
+        { id: 'j-19', name: 'Rangka Baja Profil (WF / H-Beam / UNP)', category: 'Pekerjaan Struktur Baja', unit: 'kg', method: 'berat_baja', formulaLabel: 'Panjang x Berat Profil (kg/m) x Jumlah' },
+        { id: 'j-20', name: 'Pelat Sambung / Base Plate Baja', category: 'Pekerjaan Struktur Baja', unit: 'kg', method: 'berat_baja', formulaLabel: 'Panjang x Berat per Meter (kg/m) x Jumlah' },
+        { id: 'j-21', name: 'Pemasangan Rangka Atap Baja Ringan', category: 'Pekerjaan Struktur Baja', unit: 'm2', method: 'luas', formulaLabel: 'Panjang x Lebar Bidang Atap x Jumlah' },
+        // 6. Dinding
+        { id: 'j-22', name: 'Pasangan Dinding Bata Merah', category: 'Pekerjaan Dinding', unit: 'm2', method: 'luas_dinding', formulaLabel: '((Panjang x Tinggi) - Luas Bukaan) x Jumlah' },
+        { id: 'j-23', name: 'Pasangan Dinding Bata Ringan (AAC)', category: 'Pekerjaan Dinding', unit: 'm2', method: 'luas_dinding', formulaLabel: '((Panjang x Tinggi) - Luas Bukaan) x Jumlah' },
+        { id: 'j-24', name: 'Pasangan Dinding Batako', category: 'Pekerjaan Dinding', unit: 'm2', method: 'luas_dinding', formulaLabel: '((Panjang x Tinggi) - Luas Bukaan) x Jumlah' },
+        { id: 'j-25', name: 'Partisi Gypsum / GRC Board', category: 'Pekerjaan Dinding', unit: 'm2', method: 'luas_dinding', formulaLabel: '((Panjang x Tinggi) - Luas Bukaan) x Jumlah' },
+        // 7. Plester & Acian
+        { id: 'j-26', name: 'Plesteran Dinding', category: 'Pekerjaan Plester dan Acian', unit: 'm2', method: 'luas_dinding', formulaLabel: '((Panjang x Tinggi) - Luas Bukaan) x Jumlah Sisi' },
+        { id: 'j-27', name: 'Acian Dinding', category: 'Pekerjaan Plester dan Acian', unit: 'm2', method: 'luas_dinding', formulaLabel: '((Panjang x Tinggi) - Luas Bukaan) x Jumlah Sisi' },
+        { id: 'j-28', name: 'Benangan / Tali Air Sudut Dinding', category: 'Pekerjaan Plester dan Acian', unit: 'm', method: 'panjang', formulaLabel: 'Panjang x Jumlah' },
+        // 8. Waterproofing
+        { id: 'j-29', name: 'Waterproofing Coating Kamar Mandi / Dak', category: 'Pekerjaan Waterproofing', unit: 'm2', method: 'luas', formulaLabel: 'Panjang x Lebar x Jumlah' },
+        { id: 'j-30', name: 'Waterproofing Membran Bakar', category: 'Pekerjaan Waterproofing', unit: 'm2', method: 'luas', formulaLabel: 'Panjang x Lebar x Jumlah' },
+        // 9. Lantai
+        { id: 'j-31', name: 'Pasang Keramik / Homogeneous Tile Lantai', category: 'Pekerjaan Lantai', unit: 'm2', method: 'luas', formulaLabel: 'Panjang x Lebar x Jumlah' },
+        { id: 'j-32', name: 'Pasang Plint Lantai (Skirting)', category: 'Pekerjaan Lantai', unit: 'm', method: 'panjang', formulaLabel: 'Panjang Keliling x Jumlah' },
+        { id: 'j-33', name: 'Screeding / Perataan Lantai', category: 'Pekerjaan Lantai', unit: 'm2', method: 'luas', formulaLabel: 'Panjang x Lebar x Jumlah' },
+        // 10. Plafon
+        { id: 'j-34', name: 'Plafon Gypsum / PVC + Rangka Hollow', category: 'Pekerjaan Plafon', unit: 'm2', method: 'luas', formulaLabel: 'Panjang x Lebar x Jumlah' },
+        { id: 'j-35', name: 'List Plafon / Shadow Line', category: 'Pekerjaan Plafon', unit: 'm', method: 'panjang', formulaLabel: 'Panjang Keliling x Jumlah' },
+        // 11. Atap
+        { id: 'j-36', name: 'Penutup Atap (Genteng / Spandek)', category: 'Pekerjaan Atap', unit: 'm2', method: 'luas', formulaLabel: 'Panjang Bidang Miring x Lebar x Jumlah' },
+        { id: 'j-37', name: 'Pasang Nok / Bubungan Atap', category: 'Pekerjaan Atap', unit: 'm', method: 'panjang', formulaLabel: 'Panjang Bubungan x Jumlah' },
+        { id: 'j-38', name: 'Listplank GRC / Kayu', category: 'Pekerjaan Atap', unit: 'm', method: 'panjang', formulaLabel: 'Panjang x Jumlah' },
+        // 12. Pintu & Jendela
+        { id: 'j-39', name: 'Pemasangan Pintu Lengkap (Kusen + Daun)', category: 'Pekerjaan Pintu dan Jendela', unit: 'unit', method: 'jumlah', formulaLabel: 'Jumlah Unit Pintu' },
+        { id: 'j-40', name: 'Pemasangan Jendela Lengkap', category: 'Pekerjaan Pintu dan Jendela', unit: 'unit', method: 'jumlah', formulaLabel: 'Jumlah Unit Jendela' },
+        { id: 'j-41', name: 'Kunci, Engsel & Aksesoris Pintu', category: 'Pekerjaan Pintu dan Jendela', unit: 'set', method: 'jumlah', formulaLabel: 'Jumlah Set' },
+        // 13. Kaca & Aluminium
+        { id: 'j-42', name: 'Pemasangan Kaca Tempered / Polos', category: 'Pekerjaan Kaca dan Aluminium', unit: 'm2', method: 'luas', formulaLabel: 'Panjang x Tinggi x Jumlah' },
+        { id: 'j-43', name: 'Kusen Aluminium', category: 'Pekerjaan Kaca dan Aluminium', unit: 'm', method: 'panjang', formulaLabel: 'Panjang Batang Terpasang x Jumlah' },
+        { id: 'j-44', name: 'Fasad ACP (Aluminium Composite Panel)', category: 'Pekerjaan Kaca dan Aluminium', unit: 'm2', method: 'luas_dinding', formulaLabel: '((Panjang x Tinggi) - Luas Bukaan) x Jumlah' },
+        // 14. Pengecatan
+        { id: 'j-45', name: 'Pengecatan Dinding Interior / Eksterior', category: 'Pekerjaan Pengecatan', unit: 'm2', method: 'luas_dinding', formulaLabel: '((Panjang x Tinggi) - Luas Bukaan) x Jumlah' },
+        { id: 'j-46', name: 'Pengecatan Plafon', category: 'Pekerjaan Pengecatan', unit: 'm2', method: 'luas', formulaLabel: 'Panjang x Lebar x Jumlah' },
+        { id: 'j-47', name: 'Pengecatan Kayu / Besi', category: 'Pekerjaan Pengecatan', unit: 'm2', method: 'luas', formulaLabel: 'Panjang x Lebar x Jumlah' },
+        // 15. Finishing
+        { id: 'j-48', name: 'Pemasangan Railing Tangga / Balkon', category: 'Pekerjaan Finishing', unit: 'm', method: 'panjang', formulaLabel: 'Panjang x Jumlah' },
+        { id: 'j-49', name: 'Pemasangan Batu Alam Dinding', category: 'Pekerjaan Finishing', unit: 'm2', method: 'luas_dinding', formulaLabel: '((Panjang x Tinggi) - Luas Bukaan) x Jumlah' },
+        { id: 'j-50', name: 'Pembersihan Akhir Bangunan', category: 'Pekerjaan Finishing', unit: 'm2', method: 'luas', formulaLabel: 'Panjang x Lebar x Jumlah' },
+        // 16. Plumbing
+        { id: 'j-51', name: 'Pipa Air Bersih (PVC AW / PPR)', category: 'Pekerjaan Plumbing', unit: 'm', method: 'panjang', formulaLabel: 'Panjang Jalur Pipa x Jumlah' },
+        { id: 'j-52', name: 'Pipa Air Kotor / Bekas (PVC D / AW)', category: 'Pekerjaan Plumbing', unit: 'm', method: 'panjang', formulaLabel: 'Panjang Jalur Pipa x Jumlah' },
+        { id: 'j-53', name: 'Tangki Air / Ground Water Tank', category: 'Pekerjaan Plumbing', unit: 'unit', method: 'jumlah', formulaLabel: 'Jumlah Unit' },
+        { id: 'j-54', name: 'Pompa Air & Booster Pump', category: 'Pekerjaan Plumbing', unit: 'unit', method: 'jumlah', formulaLabel: 'Jumlah Unit' },
+        // 17. Sanitair
+        { id: 'j-55', name: 'Kloset Duduk / Jongkok', category: 'Pekerjaan Sanitair', unit: 'unit', method: 'jumlah', formulaLabel: 'Jumlah Unit' },
+        { id: 'j-56', name: 'Wastafel & Kran', category: 'Pekerjaan Sanitair', unit: 'unit', method: 'jumlah', formulaLabel: 'Jumlah Unit' },
+        { id: 'j-57', name: 'Shower Set & Floor Drain', category: 'Pekerjaan Sanitair', unit: 'unit', method: 'jumlah', formulaLabel: 'Jumlah Unit' },
+        // 18. Elektrikal
+        { id: 'j-58', name: 'Titik Lampu & Instalasi Kabel', category: 'Pekerjaan Elektrikal', unit: 'titik', method: 'jumlah', formulaLabel: 'Jumlah Titik' },
+        { id: 'j-59', name: 'Titik Stop Kontak & Saklar', category: 'Pekerjaan Elektrikal', unit: 'titik', method: 'jumlah', formulaLabel: 'Jumlah Titik' },
+        { id: 'j-60', name: 'Kabel Feeder / Tray Kabel', category: 'Pekerjaan Elektrikal', unit: 'm', method: 'panjang', formulaLabel: 'Panjang Jalur x Jumlah' },
+        { id: 'j-61', name: 'Panel Listrik (MCB / MDP / SDP)', category: 'Pekerjaan Elektrikal', unit: 'unit', method: 'jumlah', formulaLabel: 'Jumlah Panel' },
+        // 19. HVAC
+        { id: 'j-62', name: 'Unit AC Split / Cassette / VRV', category: 'Pekerjaan HVAC', unit: 'unit', method: 'jumlah', formulaLabel: 'Jumlah Unit AC' },
+        { id: 'j-63', name: 'Pipa Refrigerant & Drain AC', category: 'Pekerjaan HVAC', unit: 'm', method: 'panjang', formulaLabel: 'Panjang Jalur x Jumlah' },
+        { id: 'j-64', name: 'Exhaust Fan & Ducting', category: 'Pekerjaan HVAC', unit: 'unit', method: 'jumlah', formulaLabel: 'Jumlah Unit' },
+        // 20. Fire Protection
+        { id: 'j-65', name: 'APAR (Alat Pemadam Api Ringan)', category: 'Pekerjaan Fire Protection', unit: 'unit', method: 'jumlah', formulaLabel: 'Jumlah Unit' },
+        { id: 'j-66', name: 'Titik Sprinkler / Smoke Detector', category: 'Pekerjaan Fire Protection', unit: 'titik', method: 'jumlah', formulaLabel: 'Jumlah Titik' },
+        { id: 'j-67', name: 'Pipa Hydrant / Sprinkler', category: 'Pekerjaan Fire Protection', unit: 'm', method: 'panjang', formulaLabel: 'Panjang Pipa x Jumlah' },
+        // 21. Mekanikal
+        { id: 'j-68', name: 'Pompa Transfer / Pompa Sumur Dalam', category: 'Pekerjaan Mekanikal', unit: 'unit', method: 'jumlah', formulaLabel: 'Jumlah Unit' },
+        { id: 'j-69', name: 'Unit Genset / Lift / Eskalator', category: 'Pekerjaan Mekanikal', unit: 'unit', method: 'jumlah', formulaLabel: 'Jumlah Unit' },
+        // 22. Jalan dan Landscape
+        { id: 'j-70', name: 'Paving Block / Jalan Beton Halaman', category: 'Pekerjaan Jalan dan Landscape', unit: 'm2', method: 'luas', formulaLabel: 'Panjang x Lebar x Jumlah' },
+        { id: 'j-71', name: 'Kanstin / Pembatas Jalan', category: 'Pekerjaan Jalan dan Landscape', unit: 'm', method: 'panjang', formulaLabel: 'Panjang x Jumlah' },
+        { id: 'j-72', name: 'Penanaman Rumput & Taman', category: 'Pekerjaan Jalan dan Landscape', unit: 'm2', method: 'luas', formulaLabel: 'Panjang x Lebar x Jumlah' },
+        // 23. Testing dan Commissioning
+        { id: 'j-73', name: 'Tes Tekan Pipa Plumbing & Kebocoran', category: 'Pekerjaan Testing dan Commissioning', unit: 'ls', method: 'manual', formulaLabel: 'Input Manual (Paket / Ls)' },
+        { id: 'j-74', name: 'Megger Test & Uji Beban Listrik', category: 'Pekerjaan Testing dan Commissioning', unit: 'ls', method: 'manual', formulaLabel: 'Input Manual (Paket / Ls)' },
+        { id: 'j-75', name: 'Uji Fungsi HVAC & Fire Alarm', category: 'Pekerjaan Testing dan Commissioning', unit: 'ls', method: 'manual', formulaLabel: 'Input Manual (Paket / Ls)' }
+      ];
+
+      /* =====================================================================
+       * 2. CALCULATION & UNIT CONVERSION ENGINE
+       * ===================================================================== */
+      var UNIT_OPTIONS = {
+        m3: [
+          { label: 'm3 (Meter Kubik)', factor: 1, code: 'm3' },
+          { label: 'liter (1 m3 = 1.000 L)', factor: 1000, code: 'liter' }
+        ],
+        m2: [
+          { label: 'm2 (Meter Persegi)', factor: 1, code: 'm2' }
+        ],
+        m: [
+          { label: 'm (Meter)', factor: 1, code: 'm' },
+          { label: 'cm (1 m = 100 cm)', factor: 100, code: 'cm' }
+        ],
+        kg: [
+          { label: 'kg (Kilogram)', factor: 1, code: 'kg' },
+          { label: 'ton (1.000 kg = 1 ton)', factor: 0.001, code: 'ton' }
+        ],
+        unit: [
+          { label: 'unit', factor: 1, code: 'unit' },
+          { label: 'buah', factor: 1, code: 'buah' },
+          { label: 'set', factor: 1, code: 'set' },
+          { label: 'titik', factor: 1, code: 'titik' }
+        ],
+        titik: [
+          { label: 'titik', factor: 1, code: 'titik' },
+          { label: 'unit', factor: 1, code: 'unit' }
+        ],
+        set: [
+          { label: 'set', factor: 1, code: 'set' },
+          { label: 'unit', factor: 1, code: 'unit' }
+        ],
+        ls: [
+          { label: 'ls (Lumpsum / Paket)', factor: 1, code: 'ls' },
+          { label: 'unit', factor: 1, code: 'unit' }
+        ]
+      };
+
+      function parseNum(v) {
+        if (v === '' || v === null || v === undefined) return NaN;
+        var n = Number(v);
+        return isFinite(n) ? n : NaN;
+      }
+
+      function formatID(val, dec) {
+        if (typeof val !== 'number' || !isFinite(val) || isNaN(val)) return '0,00';
+        var d = typeof dec === 'number' ? dec : 2;
+        var parts = val.toFixed(d).split('.');
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        return d > 0 ? parts[0] + ',' + parts[1] : parts[0];
+      }
+
+      function formatRp(val) {
+        if (typeof val !== 'number' || !isFinite(val) || isNaN(val)) return 'Rp 0';
+        return 'Rp ' + formatID(Math.round(val), 0);
+      }
+
+      function calculateRow(method, row) {
+        var jml = parseNum(row.jml);
+        if (isNaN(jml) || jml <= 0) return { error: 'Jumlah harus lebih dari 0.' };
+
+        if (method === 'volume') {
+          var p = parseNum(row.p), l = parseNum(row.l), t = parseNum(row.t);
+          if (isNaN(p) || p <= 0 || isNaN(l) || l <= 0 || isNaN(t) || t <= 0) {
+            return { error: 'Panjang, lebar, dan tinggi harus lebih dari 0.' };
+          }
+          return { val: p * l * t * jml, desc: formatID(p) + ' x ' + formatID(l) + ' x ' + formatID(t) + ' x ' + formatID(jml, 0) };
+        }
+        if (method === 'volume_trapesium') {
+          var la = parseNum(row.la), lb = parseNum(row.lb), tt = parseNum(row.t), pt = parseNum(row.p);
+          if (isNaN(la) || la <= 0 || isNaN(lb) || lb <= 0 || isNaN(tt) || tt <= 0 || isNaN(pt) || pt <= 0) {
+            return { error: 'Lebar atas, lebar bawah, tinggi, dan panjang harus lebih dari 0.' };
+          }
+          var v = ((la + lb) / 2) * tt * pt * jml;
+          return { val: v, desc: '((' + formatID(la) + '+' + formatID(lb) + ')/2) x ' + formatID(tt) + ' x ' + formatID(pt) + ' x ' + formatID(jml, 0) };
+        }
+        if (method === 'luas') {
+          var pl = parseNum(row.p), ll = parseNum(row.l);
+          if (isNaN(pl) || pl <= 0 || isNaN(ll) || ll <= 0) {
+            return { error: 'Panjang dan lebar harus lebih dari 0.' };
+          }
+          return { val: pl * ll * jml, desc: formatID(pl) + ' x ' + formatID(ll) + ' x ' + formatID(jml, 0) };
+        }
+        if (method === 'luas_dinding') {
+          var pd = parseNum(row.p), td = parseNum(row.t), bukaan = parseNum(row.bukaan || 0);
+          if (isNaN(pd) || pd <= 0 || isNaN(td) || td <= 0 || isNaN(bukaan) || bukaan < 0) {
+            return { error: 'Panjang dan tinggi harus > 0, bukaan tidak boleh negatif.' };
+          }
+          var areaPerUnit = (pd * td) - bukaan;
+          if (areaPerUnit < 0) return { error: 'Luas bukaan pintu/jendela lebih besar dari luas dinding!' };
+          return { val: areaPerUnit * jml, desc: '((' + formatID(pd) + ' x ' + formatID(td) + ') - ' + formatID(bukaan) + ') x ' + formatID(jml, 0) };
+        }
+        if (method === 'panjang') {
+          var pj = parseNum(row.p);
+          if (isNaN(pj) || pj <= 0) return { error: 'Panjang harus lebih dari 0.' };
+          return { val: pj * jml, desc: formatID(pj) + ' x ' + formatID(jml, 0) };
+        }
+        if (method === 'berat_baja') {
+          var pb = parseNum(row.p), bm = parseNum(row.beratPerM);
+          if (isNaN(pb) || pb <= 0 || isNaN(bm) || bm <= 0) return { error: 'Panjang dan berat/meter harus lebih dari 0.' };
+          return { val: pb * bm * jml, desc: formatID(pb) + ' m x ' + formatID(bm) + ' kg/m x ' + formatID(jml, 0) };
+        }
+        if (method === 'jumlah') {
+          return { val: jml, desc: formatID(jml, 0) + ' unit' };
+        }
+        if (method === 'manual') {
+          var mv = parseNum(row.manualVal);
+          if (isNaN(mv) || mv <= 0) return { error: 'Nilai volume manual harus lebih dari 0.' };
+          return { val: mv * jml, desc: formatID(mv) + ' x ' + formatID(jml, 0) };
+        }
+        return { error: 'Metode hitung tidak dikenal.' };
+      }
+
+      /* =====================================================================
+       * 3. STATE & STORAGE (localStorage + safe memory fallback)
+       * ===================================================================== */
+      var STORAGE_KEY = 'bintang_takeoff_v1';
+      var memState = null;
+      var state = null;
+
+      function createDefaultState() {
+        var pid = 'proj-' + Date.now();
+        return {
+          activeProjectId: pid,
+          projects: [
+            { id: pid, name: 'Proyek Rumah Tinggal', createdAt: new Date().toISOString(), boq: [] }
+          ],
+          jobs: JSON.parse(JSON.stringify(DEFAULT_JOBS)),
+          lastJobId: 'j-13',
+          groupBoqByCategory: true
+        };
+      }
+
+      function loadState() {
+        try {
+          var raw = window.localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.projects) && parsed.projects.length > 0 && Array.isArray(parsed.jobs)) {
+              return parsed;
+            }
+          }
+        } catch (e) {}
+        return memState || createDefaultState();
+      }
+
+      function saveState() {
+        memState = state;
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      function getActiveProject() {
+        for (var i = 0; i < state.projects.length; i++) {
+          if (state.projects[i].id === state.activeProjectId) return state.projects[i];
+        }
+        return state.projects[0];
+      }
+
+      /* =====================================================================
+       * 4. UI HELPERS & NAVIGATION
+       * ===================================================================== */
+      function escapeHtml(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function toast(msg, type) {
+        var wrap = document.getElementById('toastWrap');
+        var el = document.createElement('div');
+        el.className = 'toast ' + (type || '');
+        el.textContent = msg;
+        wrap.appendChild(el);
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 3000);
+      }
+
+      function openModal(title, html) {
+        document.getElementById('modalTitle').textContent = title;
+        document.getElementById('modalBody').innerHTML = html;
+        document.getElementById('modalBackdrop').classList.add('open');
+      }
+
+      function closeModal() {
+        document.getElementById('modalBackdrop').classList.remove('open');
+      }
+
+      function goToView(name) {
+        var views = document.querySelectorAll('.view');
+        for (var i = 0; i < views.length; i++) views[i].classList.toggle('active', views[i].id === 'view-' + name);
+
+        var btns = document.querySelectorAll('[data-nav]');
+        for (var j = 0; j < btns.length; j++) btns[j].classList.toggle('active', btns[j].getAttribute('data-nav') === name);
+
+        if (name === 'beranda') renderHome();
+        if (name === 'hitung') renderJobPicker();
+        if (name === 'boq') renderBoq();
+        if (name === 'database') renderDatabaseView();
+      }
+
+      /* =====================================================================
+       * 5. BERANDA (HOME VIEW)
+       * ===================================================================== */
+      function renderHome() {
+        var proj = getActiveProject();
+        document.getElementById('topProjectName').textContent = proj.name;
+        document.getElementById('homeProjName').textContent = proj.name;
+
+        var count = proj.boq.length;
+        var totalCost = proj.boq.reduce(function (acc, item) {
+          return acc + ((item.unitPrice > 0) ? item.volume * item.unitPrice : 0);
+        }, 0);
+
+        document.getElementById('homeProjSummary').textContent = count + ' pekerjaan telah dihitung';
+        document.getElementById('homeCountItems').textContent = String(count);
+        document.getElementById('homeTotalCost').textContent = formatRp(totalCost);
+
+        var listHtml = state.projects.map(function (p) {
+          var isAct = p.id === proj.id;
+          return '<div class="proj-card ' + (isAct ? 'active-proj' : '') + '">' +
+            '<div><div style="font-weight:700;">' + escapeHtml(p.name) + '</div>' +
+            '<div style="font-size:12px;color:var(--text-light);">' + p.boq.length + ' item BOQ</div></div>' +
+            '<div style="display:flex;gap:6px;">' +
+              (!isAct ? '<button type="button" class="btn btn-navy btn-sm" data-open-proj="' + escapeHtml(p.id) + '">Buka</button>' : '<span class="badge badge-green">Aktif</span>') +
+              (state.projects.length > 1 ? '<button type="button" class="btn btn-danger btn-sm" data-del-proj="' + escapeHtml(p.id) + '">Hapus</button>' : '') +
+            '</div></div>';
+        }).join('');
+        document.getElementById('homeProjectList').innerHTML = listHtml;
+
+        var openBtns = document.querySelectorAll('[data-open-proj]');
+        for (var i = 0; i < openBtns.length; i++) {
+          openBtns[i].addEventListener('click', function () {
+            state.activeProjectId = this.getAttribute('data-open-proj');
+            saveState();
+            renderHome();
+            toast('Proyek dibuka.', 'ok');
+          });
+        }
+        var delBtns = document.querySelectorAll('[data-del-proj]');
+        for (var j = 0; j < delBtns.length; j++) {
+          delBtns[j].addEventListener('click', function () {
+            var id = this.getAttribute('data-del-proj');
+            state.projects = state.projects.filter(function (x) { return x.id !== id; });
+            if (state.activeProjectId === id) state.activeProjectId = state.projects[0].id;
+            saveState();
+            renderHome();
+            toast('Proyek dihapus.', 'ok');
+          });
+        }
+      }
+
+      /* =====================================================================
+       * 6. HITUNG VOLUME (JOB PICKER & MULTI-ROW CALCULATOR)
+       * ===================================================================== */
+      var selectedCategory = 'Semua';
+      var currentJob = null;
+      var editingBoqId = null;
+      var measureRows = [];
+
+      function getDefaultRowForMethod(method) {
+        if (method === 'volume') return { name: 'Bagian 1', p: 1, l: 1, t: 0.5, jml: 1 };
+        if (method === 'volume_trapesium') return { name: 'Bagian 1', la: 0.4, lb: 0.8, t: 0.8, p: 10, jml: 1 };
+        if (method === 'luas') return { name: 'Bagian 1', p: 4, l: 3, jml: 1 };
+        if (method === 'luas_dinding') return { name: 'Dinding 1', p: 5, t: 3, bukaan: 0, jml: 1 };
+        if (method === 'panjang') return { name: 'Jalur 1', p: 10, jml: 1 };
+        if (method === 'berat_baja') return { name: 'Batang 1', p: 6, beratPerM: 14.4, jml: 1 };
+        if (method === 'jumlah') return { name: 'Area 1', jml: 1 };
+        return { name: 'Paket 1', manualVal: 1, jml: 1 };
+      }
+
+      function renderJobPicker() {
+        var pills = ['Semua'].concat(CATEGORIES);
+        var pillWrap = document.getElementById('categoryPills');
+        pillWrap.innerHTML = pills.map(function (c) {
+          return '<button type="button" class="cat-pill ' + (c === selectedCategory ? 'active' : '') + '" data-cat="' + escapeHtml(c) + '">' + escapeHtml(c) + '</button>';
+        }).join('');
+        var pBtns = pillWrap.querySelectorAll('.cat-pill');
+        for (var i = 0; i < pBtns.length; i++) {
+          pBtns[i].addEventListener('click', function () {
+            selectedCategory = this.getAttribute('data-cat');
+            renderJobPicker();
+          });
+        }
+
+        var q = (document.getElementById('jobSearchInput').value || '').toLowerCase();
+        var filtered = state.jobs.filter(function (j) {
+          var matchCat = (selectedCategory === 'Semua' || j.category === selectedCategory);
+          var matchQ = (!q || j.name.toLowerCase().indexOf(q) !== -1 || j.category.toLowerCase().indexOf(q) !== -1);
+          return matchCat && matchQ;
+        });
+
+        var listWrap = document.getElementById('jobListContainer');
+        if (filtered.length === 0) {
+          listWrap.innerHTML = '<div style="padding:20px; text-align:center; color:var(--text-light);">Pekerjaan tidak ditemukan. Klik <strong>+ Tambah Pekerjaan Sendiri</strong> di atas untuk menambahkannya.</div>';
+          return;
+        }
+
+        listWrap.innerHTML = filtered.map(function (j) {
+          return '<button type="button" class="job-item" data-pick-job="' + escapeHtml(j.id) + '">' +
+            '<div><div class="job-item-title">' + escapeHtml(j.name) + '</div>' +
+            '<div class="job-item-meta">' + escapeHtml(j.category) + '</div></div>' +
+            '<span class="badge">' + escapeHtml(j.unit) + '</span>' +
+            '</button>';
+        }).join('');
+
+        var jBtns = listWrap.querySelectorAll('[data-pick-job]');
+        for (var k = 0; k < jBtns.length; k++) {
+          jBtns[k].addEventListener('click', function () {
+            openJobCalculator(this.getAttribute('data-pick-job'), null);
+          });
+        }
+      }
+
+      function openJobCalculator(jobId, boqItemToEdit) {
+        var job = state.jobs.filter(function (j) { return j.id === jobId; })[0];
+        if (!job) return;
+        currentJob = job;
+        state.lastJobId = job.id;
+        saveState();
+
+        editingBoqId = boqItemToEdit ? boqItemToEdit.id : null;
+        document.getElementById('stepSelectJob').style.display = 'none';
+        document.getElementById('stepCalcJob').style.display = 'block';
+
+        document.getElementById('calcJobCategory').textContent = job.category;
+        document.getElementById('calcJobTitle').textContent = job.name;
+        document.getElementById('calcJobFormulaInfo').textContent = 'Rumus: ' + job.formulaLabel;
+        document.getElementById('calcCustomName').value = boqItemToEdit ? boqItemToEdit.name : job.name;
+        document.getElementById('calcUnitPrice').value = (boqItemToEdit && boqItemToEdit.unitPrice > 0) ? boqItemToEdit.unitPrice : '';
+        document.getElementById('calcNotes').value = boqItemToEdit ? (boqItemToEdit.notes || '') : '';
+
+        // Populate unit options
+        var opts = UNIT_OPTIONS[job.unit] || [{ label: job.unit, factor: 1, code: job.unit }];
+        var uSel = document.getElementById('calcUnitSelect');
+        uSel.innerHTML = opts.map(function (o, idx) {
+          return '<option value="' + idx + '">' + escapeHtml(o.label) + '</option>';
+        }).join('');
+        if (boqItemToEdit) {
+          for (var i = 0; i < opts.length; i++) {
+            if (opts[i].code === boqItemToEdit.unit) uSel.value = String(i);
+          }
+        }
+
+        measureRows = boqItemToEdit && Array.isArray(boqItemToEdit.rows)
+          ? JSON.parse(JSON.stringify(boqItemToEdit.rows))
+          : [getDefaultRowForMethod(job.method)];
+
+        renderMeasureRows();
+        computeLiveResult();
+      }
+
+      function renderMeasureRows() {
+        var wrap = document.getElementById('measureRowsContainer');
+        var m = currentJob.method;
+
+        wrap.innerHTML = measureRows.map(function (row, idx) {
+          var fields = '';
+          if (m === 'volume') {
+            fields = numField(idx, 'p', 'Panjang (m)', row.p) +
+              numField(idx, 'l', 'Lebar (m)', row.l) +
+              numField(idx, 't', 'Tinggi/Tebal (m)', row.t) +
+              numField(idx, 'jml', 'Jumlah', row.jml);
+          } else if (m === 'volume_trapesium') {
+            fields = numField(idx, 'la', 'Lebar Atas (m)', row.la) +
+              numField(idx, 'lb', 'Lebar Bawah (m)', row.lb) +
+              numField(idx, 't', 'Tinggi (m)', row.t) +
+              numField(idx, 'p', 'Panjang (m)', row.p) +
+              numField(idx, 'jml', 'Jumlah', row.jml);
+          } else if (m === 'luas') {
+            fields = numField(idx, 'p', 'Panjang (m)', row.p) +
+              numField(idx, 'l', 'Lebar (m)', row.l) +
+              numField(idx, 'jml', 'Jumlah', row.jml);
+          } else if (m === 'luas_dinding') {
+            fields = numField(idx, 'p', 'Panjang (m)', row.p) +
+              numField(idx, 't', 'Tinggi (m)', row.t) +
+              numField(idx, 'bukaan', 'Bukaan Pintu/Jendela (m2)', row.bukaan) +
+              numField(idx, 'jml', 'Jumlah / Sisi', row.jml);
+          } else if (m === 'panjang') {
+            fields = numField(idx, 'p', 'Panjang (m)', row.p) +
+              numField(idx, 'jml', 'Jumlah', row.jml);
+          } else if (m === 'berat_baja') {
+            fields = numField(idx, 'p', 'Panjang (m)', row.p) +
+              numField(idx, 'beratPerM', 'Berat Profil (kg/m)', row.beratPerM) +
+              numField(idx, 'jml', 'Jumlah', row.jml);
+          } else if (m === 'jumlah') {
+            fields = numField(idx, 'jml', 'Jumlah Unit', row.jml);
+          } else {
+            fields = numField(idx, 'manualVal', 'Volume Manual', row.manualVal) +
+              numField(idx, 'jml', 'Pengali / Jumlah', row.jml);
+          }
+
+          return '<div class="measure-row">' +
+            '<div class="measure-row-head">' +
+              '<input type="text" value="' + escapeHtml(row.name || ('Bagian ' + (idx + 1))) + '" data-row-name="' + idx + '" style="min-height:34px; padding:4px 8px; font-size:13px; max-width:200px;" />' +
+              (measureRows.length > 1 ? '<button type="button" class="btn btn-danger btn-sm" data-del-row="' + idx + '">Hapus</button>' : '') +
+            '</div>' +
+            '<div class="measure-inputs">' + fields + '</div>' +
+          '</div>';
+        }).join('');
+
+        var nameInputs = wrap.querySelectorAll('[data-row-name]');
+        for (var i = 0; i < nameInputs.length; i++) {
+          nameInputs[i].addEventListener('input', function () {
+            measureRows[Number(this.getAttribute('data-row-name'))].name = this.value;
+          });
+        }
+
+        var numInputs = wrap.querySelectorAll('[data-row-field]');
+        for (var j = 0; j < numInputs.length; j++) {
+          numInputs[j].addEventListener('input', function () {
+            var idx = Number(this.getAttribute('data-row-idx'));
+            var field = this.getAttribute('data-row-field');
+            measureRows[idx][field] = this.value;
+            computeLiveResult();
+          });
+        }
+
+        var delBtns = wrap.querySelectorAll('[data-del-row]');
+        for (var k = 0; k < delBtns.length; k++) {
+          delBtns[k].addEventListener('click', function () {
+            measureRows.splice(Number(this.getAttribute('data-del-row')), 1);
+            renderMeasureRows();
+            computeLiveResult();
+          });
+        }
+      }
+
+      function numField(idx, field, label, val) {
+        return '<div class="form-group" style="margin-bottom:0;">' +
+          '<label>' + escapeHtml(label) + '</label>' +
+          '<input type="number" step="any" min="0" value="' + escapeHtml(val !== undefined ? val : '') + '" data-row-idx="' + idx + '" data-row-field="' + field + '" />' +
+          '</div>';
+      }
+
+      var lastComputed = null;
+
+      function computeLiveResult() {
+        var errors = [];
+        var totalBase = 0;
+        var details = [];
+
+        measureRows.forEach(function (row, idx) {
+          var res = calculateRow(currentJob.method, row);
+          if (res.error) {
+            errors.push((row.name || 'Bagian ' + (idx + 1)) + ': ' + res.error);
+          } else {
+            totalBase += res.val;
+            details.push((row.name || 'Bagian ' + (idx + 1)) + ' (' + res.desc + ') = ' + formatID(res.val));
+          }
+        });
+
+        var alertEl = document.getElementById('calcValidationAlert');
+        if (errors.length > 0) {
+          alertEl.innerHTML = '<div class="alert alert-danger">' + escapeHtml(errors[0]) + '</div>';
+          document.getElementById('calcLiveResult').textContent = 'Periksa Input';
+          document.getElementById('calcLiveCost').textContent = '';
+          lastComputed = null;
+          return;
+        }
+        alertEl.innerHTML = '';
+
+        var opts = UNIT_OPTIONS[currentJob.unit] || [{ label: currentJob.unit, factor: 1, code: currentJob.unit }];
+        var selIdx = Number(document.getElementById('calcUnitSelect').value) || 0;
+        var unitObj = opts[selIdx] || opts[0];
+        var converted = totalBase * unitObj.factor;
+
+        var price = parseNum(document.getElementById('calcUnitPrice').value);
+        var costText = (!isNaN(price) && price > 0) ? 'Estimasi Biaya: ' + formatRp(converted * price) : 'Harga satuan belum diisi (opsional)';
+
+        document.getElementById('calcLiveResult').textContent = formatID(converted) + ' ' + unitObj.code;
+        document.getElementById('calcLiveCost').textContent = costText;
+        document.getElementById('calcLiveFormula').textContent = 'Rincian: ' + details.join(' + ');
+
+        lastComputed = {
+          volume: converted,
+          unit: unitObj.code,
+          unitPrice: (!isNaN(price) && price > 0) ? price : 0,
+          formulaDetail: details.join(' + ')
+        };
+      }
+
+      /* =====================================================================
+       * 7. BOQ VIEW & EXPORTS (EXCEL CSV & PDF PRINT)
+       * ===================================================================== */
+      function renderBoq() {
+        var proj = getActiveProject();
+        document.getElementById('boqProjectSub').textContent = proj.name;
+        document.getElementById('printProjectHeader').textContent = 'Proyek: ' + proj.name + ' | Tanggal Cetak: ' + new Date().toLocaleDateString('id-ID');
+        document.getElementById('btnToggleGroupCat').textContent = 'Kelompokkan: ' + (state.groupBoqByCategory ? 'Ya' : 'Tidak');
+
+        var totalCost = proj.boq.reduce(function (acc, item) {
+          return acc + (item.unitPrice > 0 ? item.volume * item.unitPrice : 0);
+        }, 0);
+
+        document.getElementById('boqSummaryBanner').innerHTML =
+          '<span><strong>Total Item:</strong> ' + proj.boq.length + ' pekerjaan</span>' +
+          '<span><strong>Grand Total Biaya (Opsional):</strong> ' + formatRp(totalCost) + '</span>';
+
+        var wrap = document.getElementById('boqTableContainer');
+        if (proj.boq.length === 0) {
+          wrap.innerHTML = '<div style="padding:28px; text-align:center; color:var(--text-light);">Daftar BOQ masih kosong. Silakan hitung pekerjaan di menu <strong>Hitung</strong>.</div>';
+          return;
+        }
+
+        var rowsHtml = '';
+        var no = 1;
+
+        function buildRow(item) {
+          var sub = item.unitPrice > 0 ? formatRp(item.volume * item.unitPrice) : '-';
+          var priceStr = item.unitPrice > 0 ? formatRp(item.unitPrice) : '-';
+          return '<tr>' +
+            '<td class="num">' + (no++) + '</td>' +
+            '<td><strong>' + escapeHtml(item.name) + '</strong>' +
+              '<div style="font-size:11.5px; color:var(--text-light);">' + escapeHtml(item.formulaDetail || '') + '</div>' +
+              (item.notes ? '<div style="font-size:11.5px; color:var(--accent-text);">Catatan: ' + escapeHtml(item.notes) + '</div>' : '') +
+            '</td>' +
+            '<td class="num"><strong>' + formatID(item.volume) + '</strong></td>' +
+            '<td>' + escapeHtml(item.unit) + '</td>' +
+            '<td class="num">' + priceStr + '</td>' +
+            '<td class="num"><strong>' + sub + '</strong></td>' +
+            '<td class="no-print" style="white-space:nowrap;">' +
+              '<button type="button" class="btn btn-outline btn-sm" data-edit-boq="' + escapeHtml(item.id) + '">Edit</button> ' +
+              '<button type="button" class="btn btn-outline btn-sm" data-dup-boq="' + escapeHtml(item.id) + '">Duplikat</button> ' +
+              '<button type="button" class="btn btn-danger btn-sm" data-del-boq="' + escapeHtml(item.id) + '">Hapus</button>' +
+            '</td></tr>';
+        }
+
+        if (state.groupBoqByCategory) {
+          CATEGORIES.forEach(function (cat) {
+            var items = proj.boq.filter(function (x) { return x.category === cat; });
+            if (items.length > 0) {
+              rowsHtml += '<tr class="cat-row"><td colspan="7">' + escapeHtml(cat) + '</td></tr>';
+              items.forEach(function (it) { rowsHtml += buildRow(it); });
+            }
+          });
+        } else {
+          proj.boq.forEach(function (it) { rowsHtml += buildRow(it); });
+        }
+
+        wrap.innerHTML = '<div class="table-wrap"><table><thead><tr>' +
+          '<th>No</th><th>Nama Pekerjaan</th><th>Volume</th><th>Satuan</th><th>Harga Satuan</th><th>Total Harga</th><th class="no-print">Aksi</th>' +
+          '</tr></thead><tbody>' + rowsHtml + '</tbody></table></div>';
+
+        var editBtns = wrap.querySelectorAll('[data-edit-boq]');
+        for (var i = 0; i < editBtns.length; i++) {
+          editBtns[i].addEventListener('click', function () {
+            var id = this.getAttribute('data-edit-boq');
+            var item = proj.boq.filter(function (x) { return x.id === id; })[0];
+            if (item) {
+              goToView('hitung');
+              openJobCalculator(item.jobId, item);
+            }
+          });
+        }
+        var dupBtns = wrap.querySelectorAll('[data-dup-boq]');
+        for (var j = 0; j < dupBtns.length; j++) {
+          dupBtns[j].addEventListener('click', function () {
+            var id = this.getAttribute('data-dup-boq');
+            var item = proj.boq.filter(function (x) { return x.id === id; })[0];
+            if (item) {
+              var copy = JSON.parse(JSON.stringify(item));
+              copy.id = 'boq-' + Date.now();
+              copy.name = copy.name + ' (Salinan)';
+              proj.boq.push(copy);
+              saveState();
+              renderBoq();
+              toast('Pekerjaan diduplikat.', 'ok');
+            }
+          });
+        }
+        var delBtns = wrap.querySelectorAll('[data-del-boq]');
+        for (var k = 0; k < delBtns.length; k++) {
+          delBtns[k].addEventListener('click', function () {
+            var id = this.getAttribute('data-del-boq');
+            proj.boq = proj.boq.filter(function (x) { return x.id !== id; });
+            saveState();
+            renderBoq();
+            toast('Pekerjaan dihapus dari BOQ.', 'ok');
+          });
+        }
+      }
+
+      /* =====================================================================
+       * 8. DATABASE PEKERJAAN VIEW & MODAL
+       * ===================================================================== */
+      function renderDatabaseView() {
+        var q = (document.getElementById('dbJobSearch').value || '').toLowerCase();
+        var list = state.jobs.filter(function (j) {
+          return !q || j.name.toLowerCase().indexOf(q) !== -1 || j.category.toLowerCase().indexOf(q) !== -1;
+        });
+
+        document.getElementById('dbJobList').innerHTML = list.map(function (j) {
+          return '<div class="proj-card" style="margin-bottom:8px;">' +
+            '<div><div style="font-weight:700;">' + escapeHtml(j.name) + '</div>' +
+            '<div style="font-size:12px; color:var(--text-light);">' + escapeHtml(j.category) + ' &bull; Satuan: ' + escapeHtml(j.unit) + ' &bull; ' + escapeHtml(j.formulaLabel) + '</div></div>' +
+            '<div style="display:flex; gap:6px;">' +
+              '<button type="button" class="btn btn-outline btn-sm" data-db-edit="' + escapeHtml(j.id) + '">Edit</button>' +
+              '<button type="button" class="btn btn-danger btn-sm" data-db-del="' + escapeHtml(j.id) + '">Hapus</button>' +
+            '</div></div>';
+        }).join('');
+
+        var eBtns = document.querySelectorAll('[data-db-edit]');
+        for (var i = 0; i < eBtns.length; i++) {
+          eBtns[i].addEventListener('click', function () {
+            openJobFormModal(this.getAttribute('data-db-edit'));
+          });
+        }
+        var dBtns = document.querySelectorAll('[data-db-del]');
+        for (var j = 0; j < dBtns.length; j++) {
+          dBtns[j].addEventListener('click', function () {
+            var id = this.getAttribute('data-db-del');
+            state.jobs = state.jobs.filter(function (x) { return x.id !== id; });
+            saveState();
+            renderDatabaseView();
+            toast('Pekerjaan dihapus dari database.', 'ok');
+          });
+        }
+      }
+
+      function openJobFormModal(jobId) {
+        var j = jobId ? state.jobs.filter(function (x) { return x.id === jobId; })[0] : null;
+        var html = '<form id="customJobForm">' +
+          '<div class="form-group"><label>Nama Pekerjaan</label><input type="text" id="cjName" required value="' + escapeHtml(j ? j.name : '') + '" placeholder="Contoh: Pemasangan Canopy Kaca" /></div>' +
+          '<div class="form-group"><label>Kategori</label><select id="cjCat">' +
+            CATEGORIES.map(function (c) { return '<option value="' + escapeHtml(c) + '" ' + (j && j.category === c ? 'selected' : '') + '>' + escapeHtml(c) + '</option>'; }).join('') +
+          '</select></div>' +
+          '<div class="form-group"><label>Cara Menghitung</label><select id="cjMethod">' +
+            '<option value="volume" ' + (j && j.method === 'volume' ? 'selected' : '') + '>Volume (Panjang x Lebar x Tinggi x Jumlah)</option>' +
+            '<option value="luas" ' + (j && j.method === 'luas' ? 'selected' : '') + '>Luas (Panjang x Lebar x Jumlah)</option>' +
+            '<option value="luas_dinding" ' + (j && j.method === 'luas_dinding' ? 'selected' : '') + '>Luas Dinding - Bukaan</option>' +
+            '<option value="panjang" ' + (j && j.method === 'panjang' ? 'selected' : '') + '>Panjang (Panjang x Jumlah)</option>' +
+            '<option value="berat_baja" ' + (j && j.method === 'berat_baja' ? 'selected' : '') + '>Berat Baja (Panjang x kg/m x Jumlah)</option>' +
+            '<option value="jumlah" ' + (j && j.method === 'jumlah' ? 'selected' : '') + '>Jumlah Unit / Titik</option>' +
+            '<option value="manual" ' + (j && j.method === 'manual' ? 'selected' : '') + '>Input Volume Manual</option>' +
+          '</select></div>' +
+          '<div class="form-group"><label>Satuan</label><select id="cjUnit">' +
+            ['m3', 'm2', 'm', 'kg', 'unit', 'titik', 'set', 'ls'].map(function (u) {
+              return '<option value="' + u + '" ' + (j && j.unit === u ? 'selected' : '') + '>' + u + '</option>';
+            }).join('') +
+          '</select></div>' +
+          '<button type="submit" class="btn btn-primary btn-block">Simpan Pekerjaan</button></form>';
+
+        openModal(j ? 'Edit Pekerjaan' : 'Tambah Pekerjaan Baru', html);
+        document.getElementById('customJobForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var name = document.getElementById('cjName').value.trim();
+          if (!name) return;
+          var method = document.getElementById('cjMethod').value;
+          var formulaMap = {
+            volume: 'Panjang x Lebar x Tinggi x Jumlah',
+            luas: 'Panjang x Lebar x Jumlah',
+            luas_dinding: '((Panjang x Tinggi) - Bukaan) x Jumlah',
+            panjang: 'Panjang x Jumlah',
+            berat_baja: 'Panjang x Berat/m x Jumlah',
+            jumlah: 'Jumlah Unit',
+            manual: 'Input Manual'
+          };
+          var obj = {
+            id: j ? j.id : 'j-custom-' + Date.now(),
+            name: name,
+            category: document.getElementById('cjCat').value,
+            method: method,
+            unit: document.getElementById('cjUnit').value,
+            formulaLabel: formulaMap[method] || 'Custom'
+          };
+          if (j) {
+            state.jobs = state.jobs.map(function (x) { return x.id === j.id ? obj : x; });
+          } else {
+            state.jobs.unshift(obj);
+          }
+          saveState();
+          closeModal();
+          renderJobPicker();
+          renderDatabaseView();
+          toast('Pekerjaan berhasil disimpan.', 'ok');
+        });
+      }
+
+      /* =====================================================================
+       * 9. INITIALIZATION
+       * ===================================================================== */
+      function init() {
+        state = loadState();
+
+        var navBtns = document.querySelectorAll('[data-nav]');
+        for (var i = 0; i < navBtns.length; i++) {
+          navBtns[i].addEventListener('click', function () {
+            goToView(this.getAttribute('data-nav'));
+          });
+        }
+
+        document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+        document.getElementById('modalBackdrop').addEventListener('click', function (e) {
+          if (e.target === this) closeModal();
+        });
+
+        // Home buttons
+        document.getElementById('btnContinueLast').addEventListener('click', function () {
+          goToView('hitung');
+          if (state.lastJobId) openJobCalculator(state.lastJobId, null);
+        });
+        document.getElementById('btnGoToBoq').addEventListener('click', function () { goToView('boq'); });
+        document.getElementById('btnNewProjectHome').addEventListener('click', function () {
+          openModal('Buat Proyek Baru', '<form id="newProjForm"><div class="form-group"><label>Nama Proyek</label><input type="text" id="npName" required placeholder="Contoh: Ruko 3 Lantai" /></div><button type="submit" class="btn btn-primary btn-block">Buat &amp; Buka Proyek</button></form>');
+          document.getElementById('newProjForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var name = document.getElementById('npName').value.trim();
+            if (!name) return;
+            var p = { id: 'proj-' + Date.now(), name: name, createdAt: new Date().toISOString(), boq: [] };
+            state.projects.unshift(p);
+            state.activeProjectId = p.id;
+            saveState();
+            closeModal();
+            renderHome();
+            toast('Proyek baru dibuat.', 'ok');
+          });
+        });
+
+        // Hitung Volume events
+        document.getElementById('jobSearchInput').addEventListener('input', renderJobPicker);
+        document.getElementById('btnAddCustomJob').addEventListener('click', function () { openJobFormModal(null); });
+        document.getElementById('btnBackToJobList').addEventListener('click', function () {
+          document.getElementById('stepCalcJob').style.display = 'none';
+          document.getElementById('stepSelectJob').style.display = 'block';
+        });
+        document.getElementById('btnAddMeasureRow').addEventListener('click', function () {
+          var row = getDefaultRowForMethod(currentJob.method);
+          row.name = 'Bagian ' + (measureRows.length + 1);
+          measureRows.push(row);
+          renderMeasureRows();
+          computeLiveResult();
+        });
+        document.getElementById('calcUnitSelect').addEventListener('change', computeLiveResult);
+        document.getElementById('calcUnitPrice').addEventListener('input', computeLiveResult);
+        document.getElementById('btnResetCalcForm').addEventListener('click', function () {
+          measureRows = [getDefaultRowForMethod(currentJob.method)];
+          document.getElementById('calcUnitPrice').value = '';
+          document.getElementById('calcNotes').value = '';
+          renderMeasureRows();
+          computeLiveResult();
+        });
+        document.getElementById('btnSaveToBoq').addEventListener('click', function () {
+          if (!lastComputed) {
+            toast('Lengkapi ukuran yang valid terlebih dahulu.', 'err');
+            return;
+          }
+          var proj = getActiveProject();
+          var itemObj = {
+            id: editingBoqId || ('boq-' + Date.now()),
+            jobId: currentJob.id,
+            name: document.getElementById('calcCustomName').value.trim() || currentJob.name,
+            category: currentJob.category,
+            volume: lastComputed.volume,
+            unit: lastComputed.unit,
+            unitPrice: lastComputed.unitPrice,
+            notes: document.getElementById('calcNotes').value.trim(),
+            formulaDetail: lastComputed.formulaDetail,
+            rows: JSON.parse(JSON.stringify(measureRows))
+          };
+          if (editingBoqId) {
+            proj.boq = proj.boq.map(function (x) { return x.id === editingBoqId ? itemObj : x; });
+            editingBoqId = null;
+          } else {
+            proj.boq.push(itemObj);
+          }
+          saveState();
+          toast('Berhasil disimpan ke BOQ.', 'ok');
+          goToView('boq');
+        });
+
+        // BOQ events
+        document.getElementById('btnToggleGroupCat').addEventListener('click', function () {
+          state.groupBoqByCategory = !state.groupBoqByCategory;
+          saveState();
+          renderBoq();
+        });
+        document.getElementById('btnExportExcel').addEventListener('click', function () {
+          var proj = getActiveProject();
+          if (proj.boq.length === 0) { toast('BOQ masih kosong.', 'err'); return; }
+          var d = ';';
+          var esc = function (v) {
+            var s = String(v === undefined || v === null ? '' : v);
+            return (s.indexOf('"') !== -1 || s.indexOf(d) !== -1 || s.indexOf('\n') !== -1) ? '"' + s.replace(/"/g, '""') + '"' : s;
+          };
+          var lines = [['No', 'Kategori', 'Nama Pekerjaan', 'Volume', 'Satuan', 'Harga Satuan', 'Total Harga', 'Catatan'].map(esc).join(d)];
+          proj.boq.forEach(function (it, idx) {
+            var tot = it.unitPrice > 0 ? Math.round(it.volume * it.unitPrice) : '';
+            lines.push([idx + 1, it.category, it.name, formatID(it.volume), it.unit, it.unitPrice || '', tot, it.notes || ''].map(esc).join(d));
+          });
+          var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = 'BOQ-' + proj.name.replace(/\s+/g, '-').toLowerCase() + '.csv';
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+          toast('File Excel (CSV) diunduh.', 'ok');
+        });
+        document.getElementById('btnExportPdf').addEventListener('click', function () {
+          if (getActiveProject().boq.length === 0) { toast('BOQ masih kosong.', 'err'); return; }
+          window.print();
+        });
+
+        // Database & Backup events
+        document.getElementById('dbJobSearch').addEventListener('input', renderDatabaseView);
+        document.getElementById('btnDbAddJob').addEventListener('click', function () { openJobFormModal(null); });
+        document.getElementById('btnExportBackup').addEventListener('click', function () {
+          var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = 'bintang-takeoff-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+          toast('Backup JSON diunduh.', 'ok');
+        });
+        document.getElementById('inputImportBackup').addEventListener('change', function (e) {
+          var file = e.target.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function (ev) {
+            try {
+              var parsed = JSON.parse(ev.target.result);
+              if (!parsed || !Array.isArray(parsed.projects) || parsed.projects.length === 0 || !Array.isArray(parsed.jobs)) {
+                throw new Error('Format tidak valid');
+              }
+              state = parsed;
+              saveState();
+              renderHome();
+              renderDatabaseView();
+              toast('Backup berhasil dipulihkan.', 'ok');
+            } catch (err) {
+              toast('Gagal membaca file backup JSON.', 'err');
+            }
+          };
+          reader.readAsText(file);
+          this.value = '';
+        });
+        document.getElementById('btnResetDatabase').addEventListener('click', function () {
+          openModal('Reset Database Pekerjaan', '<p style="margin-bottom:14px;">Kembalikan daftar pekerjaan ke 75 pekerjaan bawaan? Data BOQ proyek Anda tidak akan dihapus.</p><button type="button" class="btn btn-danger btn-block" id="confirmResetJobs">Ya, Reset Daftar Pekerjaan</button>');
+          document.getElementById('confirmResetJobs').addEventListener('click', function () {
+            state.jobs = JSON.parse(JSON.stringify(DEFAULT_JOBS));
+            saveState();
+            closeModal();
+            renderDatabaseView();
+            toast('Database pekerjaan direset.', 'ok');
+          });
+        });
+
+        window.BintangTakeoffRowCalc = calculateRow;
+        renderHome();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+  <script>if("serviceWorker"in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){});});}</script>
+</body>
+</html>
