@@ -237,6 +237,31 @@
     .badge-accent { background: var(--accent-soft); color: var(--accent-text); }
     .badge-green { background: var(--emerald-soft); color: var(--emerald-text); }
 
+    /* Schematic Diagram Box */
+    .schematic-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    .schematic-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-bottom: 6px;
+      text-align: left;
+    }
+    .schematic-box svg {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+
     /* Multi-row Measurement Box */
     .measure-row {
       background: var(--surface-alt);
@@ -439,6 +464,7 @@
               <input type="text" id="calcCustomName" />
             </div>
 
+            <div id="calcSchematicBox" class="schematic-box"></div>
             <div id="measureRowsContainer"></div>
 
             <button type="button" class="btn btn-outline btn-block" id="btnAddMeasureRow" style="margin-bottom:14px;">+ Tambah Ukuran Lain untuk Pekerjaan Ini</button>
@@ -633,6 +659,8 @@
         { id: 'j-16', name: 'Beton Balok', category: 'Pekerjaan Beton', unit: 'm3', method: 'volume', formulaLabel: 'Panjang x Lebar x Tinggi x Jumlah' },
         { id: 'j-17', name: 'Beton Plat Lantai / Dak', category: 'Pekerjaan Beton', unit: 'm3', method: 'volume', formulaLabel: 'Panjang x Lebar x Tebal x Jumlah' },
         { id: 'j-18', name: 'Lantai Kerja Beton (B0)', category: 'Pekerjaan Beton', unit: 'm3', method: 'volume', formulaLabel: 'Panjang x Lebar x Tebal x Jumlah' },
+        { id: 'j-18b', name: 'Pembesian Beton (Besi Polos)', category: 'Pekerjaan Beton', unit: 'kg', method: 'pembesian', rebarType: 'polos', formulaLabel: 'Panjang x Jumlah x Berat (d^2 / 162)' },
+        { id: 'j-18c', name: 'Pembesian Beton (Besi Ulir)', category: 'Pekerjaan Beton', unit: 'kg', method: 'pembesian', rebarType: 'ulir', formulaLabel: 'Panjang x Jumlah x Berat (d^2 / 162)' },
         // 5. Struktur Baja
         { id: 'j-19', name: 'Rangka Baja Profil (WF / H-Beam / UNP)', category: 'Pekerjaan Struktur Baja', unit: 'kg', method: 'berat_baja', formulaLabel: 'Panjang x Berat Profil (kg/m) x Jumlah' },
         { id: 'j-20', name: 'Pelat Sambung / Base Plate Baja', category: 'Pekerjaan Struktur Baja', unit: 'kg', method: 'berat_baja', formulaLabel: 'Panjang x Berat per Meter (kg/m) x Jumlah' },
@@ -809,6 +837,52 @@
           if (isNaN(pj) || pj <= 0) return { error: 'Panjang harus lebih dari 0.' };
           return { val: pj * jml, desc: formatID(pj) + ' x ' + formatID(jml, 0) };
         }
+        if (method === 'pembesian') {
+          var d = parseNum(row.d);
+          if (isNaN(d) || d <= 0) return { error: 'Diameter besi harus lebih dari 0.' };
+          var subMode = row.subMode || 'elemen';
+          var wPerM = (d * d) / 162;
+          var prefix = row.rebarType === 'ulir' ? 'D' : 'Ø';
+          var lenTot = 0;
+
+          if (subMode === 'langsung') {
+            var pp = parseNum(row.p);
+            if (isNaN(pp) || pp <= 0) return { error: 'Panjang per batang harus lebih dari 0.' };
+            lenTot = pp * jml;
+          } else if (subMode === 'elemen') {
+            var pEl = parseNum(row.p), nBtg = parseNum(row.nBtg), kait = parseNum(row.kait || 0);
+            if (isNaN(pEl) || pEl <= 0 || isNaN(nBtg) || nBtg <= 0 || isNaN(kait) || kait < 0) {
+              return { error: 'Panjang elemen & jumlah tulangan harus > 0, kait/overlap tidak boleh negatif.' };
+            }
+            lenTot = (pEl + kait) * nBtg * jml;
+          } else if (subMode === 'sengkang') {
+            var bCm = parseNum(row.bCm), hCm = parseNum(row.hCm), selMm = parseNum(row.selMm || 0), spasiCm = parseNum(row.spasiCm), pElS = parseNum(row.p);
+            if (isNaN(bCm) || bCm <= 0 || isNaN(hCm) || hCm <= 0 || isNaN(selMm) || selMm < 0 || isNaN(spasiCm) || spasiCm <= 0 || isNaN(pElS) || pElS <= 0) {
+              return { error: 'Ukuran penampang, spasi, dan panjang elemen harus > 0.' };
+            }
+            var bEff = (bCm / 100) - 2 * (selMm / 1000);
+            var hEff = (hCm / 100) - 2 * (selMm / 1000);
+            if (bEff <= 0 || hEff <= 0) return { error: 'Penampang terlalu kecil untuk selimut beton.' };
+            var kelilingSengkang = 2 * (bEff + hEff) + 0.10; // +10 cm kait bengkokan sengkang
+            var nSengkang = Math.floor(pElS / (spasiCm / 100)) + 1;
+            lenTot = kelilingSengkang * nSengkang * jml;
+          } else if (subMode === 'plat') {
+            var pPlat = parseNum(row.p), lPlat = parseNum(row.l), selPlatMm = parseNum(row.selMm || 0), spPlatCm = parseNum(row.spasiCm), lapis = parseNum(row.lapis || 1);
+            if (isNaN(pPlat) || pPlat <= 0 || isNaN(lPlat) || lPlat <= 0 || isNaN(selPlatMm) || selPlatMm < 0 || isNaN(spPlatCm) || spPlatCm <= 0 || isNaN(lapis) || lapis <= 0) {
+              return { error: 'Panjang, lebar, spasi, dan lapis plat harus > 0.' };
+            }
+            var pEff = pPlat - 2 * (selPlatMm / 1000);
+            var lEff = lPlat - 2 * (selPlatMm / 1000);
+            if (pEff <= 0 || lEff <= 0) return { error: 'Ukuran plat terlalu kecil untuk selimut beton.' };
+            var spM = spPlatCm / 100;
+            var nX = Math.floor(lEff / spM) + 1;
+            var nY = Math.floor(pEff / spM) + 1;
+            lenTot = ((nX * pEff) + (nY * lEff)) * lapis * jml;
+          }
+
+          var btg12 = Math.ceil(Number((lenTot / 12).toFixed(9)));
+          return { val: lenTot * wPerM, desc: prefix + formatID(d, 0) + ' (' + formatID(lenTot) + ' m / ' + btg12 + ' btg 12m) x ' + formatID(wPerM, 3) + ' kg/m' };
+        }
         if (method === 'berat_baja') {
           var pb = parseNum(row.p), bm = parseNum(row.beratPerM);
           if (isNaN(pb) || pb <= 0 || isNaN(bm) || bm <= 0) return { error: 'Panjang dan berat/meter harus lebih dari 0.' };
@@ -976,6 +1050,25 @@
         if (method === 'luas') return { name: 'Bagian 1', p: 4, l: 3, jml: 1 };
         if (method === 'luas_dinding') return { name: 'Dinding 1', p: 5, t: 3, bukaan: 0, jml: 1 };
         if (method === 'panjang') return { name: 'Jalur 1', p: 10, jml: 1 };
+        if (method === 'pembesian') {
+          var isUlir = currentJob && currentJob.rebarType === 'ulir';
+          return {
+            name: isUlir ? 'Tulangan Ulir 1' : 'Tulangan Polos 1',
+            rebarType: isUlir ? 'ulir' : 'polos',
+            subMode: 'elemen',
+            d: isUlir ? 13 : 10,
+            p: 4,
+            l: 3,
+            nBtg: 4,
+            kait: 0.4,
+            bCm: 20,
+            hCm: 40,
+            selMm: 25,
+            spasiCm: 15,
+            lapis: 1,
+            jml: 1
+          };
+        }
         if (method === 'berat_baja') return { name: 'Batang 1', p: 6, beratPerM: 14.4, jml: 1 };
         if (method === 'jumlah') return { name: 'Area 1', jml: 1 };
         return { name: 'Paket 1', manualVal: 1, jml: 1 };
@@ -1058,8 +1151,140 @@
           ? JSON.parse(JSON.stringify(boqItemToEdit.rows))
           : [getDefaultRowForMethod(job.method)];
 
+        renderCalcSchematic();
         renderMeasureRows();
         computeLiveResult();
+      }
+
+      function renderCalcSchematic() {
+        var box = document.getElementById('calcSchematicBox');
+        if (!box || !currentJob) return;
+        var m = currentJob.method;
+        var sub = (m === 'pembesian' && measureRows[0]) ? (measureRows[0].subMode || 'elemen') : '';
+        var svg = '';
+        var caption = '';
+
+        if (m === 'volume') {
+          caption = 'Skema Volume (Panjang x Lebar x Tinggi)';
+          svg = '<svg viewBox="0 0 360 155" width="360" height="155">' +
+            '<polygon points="85,45 225,45 275,20 135,20" fill="#ffedd5" stroke="#ea580c" stroke-width="2"/>' +
+            '<polygon points="85,45 225,45 225,115 85,115" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>' +
+            '<polygon points="225,45 275,20 275,90 225,115" fill="#fed7aa" stroke="#ea580c" stroke-width="2"/>' +
+            '<line x1="85" y1="130" x2="225" y2="130" stroke="#0f172a" stroke-width="1.5"/>' +
+            '<text x="155" y="145" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Panjang (m)</text>' +
+            '<line x1="235" y1="120" x2="285" y2="95" stroke="#0f172a" stroke-width="1.5"/>' +
+            '<text x="292" y="114" text-anchor="start" font-size="12" font-weight="700" fill="#0f172a">Lebar (m)</text>' +
+            '<line x1="70" y1="45" x2="70" y2="115" stroke="#0f172a" stroke-width="1.5"/>' +
+            '<text x="64" y="84" text-anchor="end" font-size="12" font-weight="700" fill="#0f172a">Tinggi (m)</text>' +
+            '</svg>';
+        } else if (m === 'volume_trapesium') {
+          caption = 'Skema Galian / Pondasi Trapesium';
+          svg = '<svg viewBox="0 0 360 155" width="360" height="155">' +
+            '<polygon points="95,35 205,35 180,110 120,110" fill="#ffedd5" stroke="#ea580c" stroke-width="2"/>' +
+            '<polygon points="205,35 280,18 255,93 180,110" fill="#fed7aa" stroke="#ea580c" stroke-width="2"/>' +
+            '<line x1="95" y1="22" x2="205" y2="22" stroke="#0f172a" stroke-width="1.5"/>' +
+            '<text x="150" y="16" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">Lebar Atas (m)</text>' +
+            '<line x1="120" y1="125" x2="180" y2="125" stroke="#0f172a" stroke-width="1.5"/>' +
+            '<text x="150" y="142" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">Lebar Bawah (m)</text>' +
+            '<line x1="75" y1="35" x2="75" y2="110" stroke="#0f172a" stroke-width="1.5"/>' +
+            '<text x="69" y="76" text-anchor="end" font-size="11.5" font-weight="700" fill="#0f172a">Tinggi (m)</text>' +
+            '<text x="278" y="64" text-anchor="start" font-size="11.5" font-weight="700" fill="#0f172a">Panjang (m)</text>' +
+            '</svg>';
+        } else if (m === 'luas') {
+          caption = 'Skema Luas Bidang (Panjang x Lebar)';
+          svg = '<svg viewBox="0 0 360 140" width="360" height="140">' +
+            '<rect x="90" y="25" width="180" height="80" fill="#ffedd5" stroke="#ea580c" stroke-width="2" rx="3"/>' +
+            '<line x1="90" y1="120" x2="270" y2="120" stroke="#0f172a" stroke-width="1.5"/>' +
+            '<text x="180" y="135" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Panjang (m)</text>' +
+            '<line x1="75" y1="25" x2="75" y2="105" stroke="#0f172a" stroke-width="1.5"/>' +
+            '<text x="69" y="69" text-anchor="end" font-size="12" font-weight="700" fill="#0f172a">Lebar (m)</text>' +
+            '<text x="180" y="70" text-anchor="middle" font-size="12" font-weight="700" fill="#9a3412">Luas = P x L</text>' +
+            '</svg>';
+        } else if (m === 'luas_dinding') {
+          caption = 'Skema Dinding & Pengurangan Bukaan Pintu/Jendela';
+          svg = '<svg viewBox="0 0 360 150" width="360" height="150">' +
+            '<rect x="85" y="20" width="190" height="95" fill="#ffedd5" stroke="#ea580c" stroke-width="2"/>' +
+            '<rect x="115" y="55" width="42" height="60" fill="#ffffff" stroke="#0f172a" stroke-width="1.5" stroke-dasharray="4 2"/>' +
+            '<text x="136" y="88" text-anchor="middle" font-size="10" font-weight="700" fill="#475569">Pintu</text>' +
+            '<rect x="190" y="42" width="52" height="36" fill="#ffffff" stroke="#0f172a" stroke-width="1.5" stroke-dasharray="4 2"/>' +
+            '<text x="216" y="64" text-anchor="middle" font-size="10" font-weight="700" fill="#475569">Jendela</text>' +
+            '<line x1="85" y1="130" x2="275" y2="130" stroke="#0f172a" stroke-width="1.5"/>' +
+            '<text x="180" y="145" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Panjang Dinding (m)</text>' +
+            '<line x1="70" y1="20" x2="70" y2="115" stroke="#0f172a" stroke-width="1.5"/>' +
+            '<text x="64" y="72" text-anchor="end" font-size="12" font-weight="700" fill="#0f172a">Tinggi (m)</text>' +
+            '</svg>';
+        } else if (m === 'panjang') {
+          caption = 'Skema Panjang Jalur / Keliling';
+          svg = '<svg viewBox="0 0 360 100" width="360" height="100">' +
+            '<line x1="50" y1="45" x2="310" y2="45" stroke="#ea580c" stroke-width="6" stroke-linecap="round"/>' +
+            '<circle cx="50" cy="45" r="5" fill="#0f172a"/><circle cx="310" cy="45" r="5" fill="#0f172a"/>' +
+            '<line x1="50" y1="68" x2="310" y2="68" stroke="#0f172a" stroke-width="1.5"/>' +
+            '<text x="180" y="86" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Panjang Jalur (m) x Jumlah</text>' +
+            '</svg>';
+        } else if (m === 'berat_baja') {
+          caption = 'Skema Profil Baja (Panjang x Berat/m)';
+          svg = '<svg viewBox="0 0 360 120" width="360" height="120">' +
+            '<path d="M70,25 H130 V35 H106 V85 H130 V95 H70 V85 H94 V35 H70 Z" fill="#cbd5e1" stroke="#0f172a" stroke-width="2"/>' +
+            '<line x1="160" y1="60" x2="300" y2="60" stroke="#ea580c" stroke-width="5"/>' +
+            '<text x="230" y="45" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Panjang (m)</text>' +
+            '<text x="230" y="86" text-anchor="middle" font-size="11.5" font-weight="700" fill="#9a3412">x Berat Profil (kg/m)</text>' +
+            '</svg>';
+        } else if (m === 'pembesian') {
+          if (sub === 'elemen') {
+            caption = 'Skema Tulangan Utama (Balok / Kolom / Sloof)';
+            svg = '<svg viewBox="0 0 360 135" width="360" height="135">' +
+              '<rect x="60" y="30" width="240" height="55" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3"/>' +
+              '<path d="M50,55 V42 H310 V55" fill="none" stroke="#ea580c" stroke-width="3.5" stroke-linecap="round"/>' +
+              '<path d="M50,62 V75 H310 V62" fill="none" stroke="#ea580c" stroke-width="3.5" stroke-linecap="round"/>' +
+              '<text x="45" y="45" text-anchor="end" font-size="10.5" font-weight="700" fill="#9a3412">Kait</text>' +
+              '<text x="316" y="45" text-anchor="start" font-size="10.5" font-weight="700" fill="#9a3412">Kait</text>' +
+              '<line x1="60" y1="102" x2="300" y2="102" stroke="#0f172a" stroke-width="1.5"/>' +
+              '<text x="180" y="120" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Panjang Elemen (m) + Kait/Overlap</text>' +
+              '</svg>';
+          } else if (sub === 'sengkang') {
+            caption = 'Skema Penampang Sengkang / Begel';
+            svg = '<svg viewBox="0 0 360 155" width="360" height="155">' +
+              '<rect x="125" y="25" width="110" height="90" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>' +
+              '<rect x="139" y="39" width="82" height="62" rx="6" fill="none" stroke="#ea580c" stroke-width="3"/>' +
+              '<line x1="139" y1="39" x2="152" y2="52" stroke="#ea580c" stroke-width="2.5"/>' +
+              '<circle cx="144" cy="44" r="3" fill="#0f172a"/><circle cx="216" cy="44" r="3" fill="#0f172a"/>' +
+              '<circle cx="144" cy="96" r="3" fill="#0f172a"/><circle cx="216" cy="96" r="3" fill="#0f172a"/>' +
+              '<line x1="125" y1="130" x2="235" y2="130" stroke="#0f172a" stroke-width="1.5"/>' +
+              '<text x="180" y="146" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Lebar b (cm)</text>' +
+              '<line x1="108" y1="25" x2="108" y2="115" stroke="#0f172a" stroke-width="1.5"/>' +
+              '<text x="102" y="74" text-anchor="end" font-size="12" font-weight="700" fill="#0f172a">Tinggi h (cm)</text>' +
+              '<text x="246" y="66" text-anchor="start" font-size="11" font-weight="700" fill="#9a3412">Selimut (mm)</text>' +
+              '<text x="246" y="84" text-anchor="start" font-size="11" font-weight="700" fill="#475569">Kait +10 cm</text>' +
+              '</svg>';
+          } else if (sub === 'plat') {
+            caption = 'Skema Tulangan Bidang Plat / Footplat';
+            svg = '<svg viewBox="0 0 360 150" width="360" height="150">' +
+              '<rect x="90" y="20" width="180" height="95" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>' +
+              '<g stroke="#ea580c" stroke-width="2">' +
+              '<line x1="102" y1="30" x2="258" y2="30"/><line x1="102" y1="52" x2="258" y2="52"/>' +
+              '<line x1="102" y1="74" x2="258" y2="74"/><line x1="102" y1="96" x2="258" y2="96"/>' +
+              '<line x1="110" y1="28" x2="110" y2="107"/><line x1="145" y1="28" x2="145" y2="107"/>' +
+              '<line x1="180" y1="28" x2="180" y2="107"/><line x1="215" y1="28" x2="215" y2="107"/>' +
+              '<line x1="250" y1="28" x2="250" y2="107"/></g>' +
+              '<text x="180" y="138" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Panjang Bidang (m) | Spasi (cm)</text>' +
+              '<text x="78" y="70" text-anchor="end" font-size="12" font-weight="700" fill="#0f172a">Lebar (m)</text>' +
+              '</svg>';
+          } else {
+            caption = 'Skema Input Langsung Panjang Batang';
+            svg = '<svg viewBox="0 0 360 95" width="360" height="95">' +
+              '<line x1="55" y1="40" x2="305" y2="40" stroke="#ea580c" stroke-width="6" stroke-linecap="round"/>' +
+              '<text x="180" y="72" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Panjang per Batang (m) x Jumlah Batang</text>' +
+              '</svg>';
+          }
+        } else {
+          caption = 'Skema Input Jumlah Unit / Paket';
+          svg = '<svg viewBox="0 0 360 85" width="360" height="85">' +
+            '<rect x="135" y="16" width="90" height="50" rx="8" fill="#ffedd5" stroke="#ea580c" stroke-width="2"/>' +
+            '<text x="180" y="46" text-anchor="middle" font-size="13" font-weight="700" fill="#9a3412">Per Unit / Ls</text>' +
+            '</svg>';
+        }
+
+        box.innerHTML = '<div class="schematic-title">' + escapeHtml(caption) + '</div>' + svg;
       }
 
       function renderMeasureRows() {
@@ -1091,6 +1316,43 @@
           } else if (m === 'panjang') {
             fields = numField(idx, 'p', 'Panjang (m)', row.p) +
               numField(idx, 'jml', 'Jumlah', row.jml);
+          } else if (m === 'pembesian') {
+            var isU = currentJob && currentJob.rebarType === 'ulir';
+            var diams = isU ? [10, 13, 16, 19, 22, 25, 29, 32] : [6, 8, 10, 12, 14, 16];
+            var pref = isU ? 'D' : 'Ø';
+            var sm = row.subMode || 'elemen';
+            fields = '<div class="form-group" style="margin-bottom:0; grid-column:1 / -1;"><label>Ukuran Rencana</label><select data-row-idx="' + idx + '" data-row-field="subMode" data-rerender="1">' +
+              '<option value="elemen" ' + (sm === 'elemen' ? 'selected' : '') + '>Tulangan Utama (Balok / Kolom / Sloof)</option>' +
+              '<option value="sengkang" ' + (sm === 'sengkang' ? 'selected' : '') + '>Sengkang / Begel (Penampang &amp; Spasi)</option>' +
+              '<option value="plat" ' + (sm === 'plat' ? 'selected' : '') + '>Plat Lantai / Footplat / Dinding (Bidang &amp; Spasi)</option>' +
+              '<option value="langsung" ' + (sm === 'langsung' ? 'selected' : '') + '>Input Panjang &amp; Jumlah Batang Langsung</option>' +
+              '</select></div>' +
+              '<div class="form-group" style="margin-bottom:0;"><label>Diameter Besi</label><select data-row-idx="' + idx + '" data-row-field="d">' +
+              diams.map(function (dv) { return '<option value="' + dv + '" ' + (Number(row.d) === dv ? 'selected' : '') + '>' + pref + dv + ' mm</option>'; }).join('') +
+              '</select></div>';
+            if (sm === 'elemen') {
+              fields += numField(idx, 'p', 'Panjang Elemen (m)', row.p) +
+                numField(idx, 'nBtg', 'Jml Tulangan / Unit', row.nBtg) +
+                numField(idx, 'kait', 'Kait &amp; Overlap (m)', row.kait) +
+                numField(idx, 'jml', 'Jumlah Unit', row.jml);
+            } else if (sm === 'sengkang') {
+              fields += numField(idx, 'bCm', 'Lebar Penampang (cm)', row.bCm) +
+                numField(idx, 'hCm', 'Tinggi Penampang (cm)', row.hCm) +
+                numField(idx, 'selMm', 'Selimut Beton (mm)', row.selMm) +
+                numField(idx, 'spasiCm', 'Spasi Sengkang (cm)', row.spasiCm) +
+                numField(idx, 'p', 'Panjang Elemen (m)', row.p) +
+                numField(idx, 'jml', 'Jumlah Unit', row.jml);
+            } else if (sm === 'plat') {
+              fields += numField(idx, 'p', 'Panjang Bidang (m)', row.p) +
+                numField(idx, 'l', 'Lebar Bidang (m)', row.l) +
+                numField(idx, 'selMm', 'Selimut Beton (mm)', row.selMm) +
+                numField(idx, 'spasiCm', 'Spasi Tulangan (cm)', row.spasiCm) +
+                numField(idx, 'lapis', 'Jumlah Lapis (1/2)', row.lapis) +
+                numField(idx, 'jml', 'Jumlah Unit', row.jml);
+            } else {
+              fields += numField(idx, 'p', 'Panjang / Batang (m)', row.p) +
+                numField(idx, 'jml', 'Jumlah Batang', row.jml);
+            }
           } else if (m === 'berat_baja') {
             fields = numField(idx, 'p', 'Panjang (m)', row.p) +
               numField(idx, 'beratPerM', 'Berat Profil (kg/m)', row.beratPerM) +
@@ -1120,10 +1382,12 @@
 
         var numInputs = wrap.querySelectorAll('[data-row-field]');
         for (var j = 0; j < numInputs.length; j++) {
-          numInputs[j].addEventListener('input', function () {
+          var evtName = numInputs[j].tagName === 'SELECT' ? 'change' : 'input';
+          numInputs[j].addEventListener(evtName, function () {
             var idx = Number(this.getAttribute('data-row-idx'));
             var field = this.getAttribute('data-row-field');
             measureRows[idx][field] = this.value;
+            if (this.getAttribute('data-rerender') === '1') { renderCalcSchematic(); renderMeasureRows(); }
             computeLiveResult();
           });
         }
@@ -1342,6 +1606,7 @@
             '<option value="luas" ' + (j && j.method === 'luas' ? 'selected' : '') + '>Luas (Panjang x Lebar x Jumlah)</option>' +
             '<option value="luas_dinding" ' + (j && j.method === 'luas_dinding' ? 'selected' : '') + '>Luas Dinding - Bukaan</option>' +
             '<option value="panjang" ' + (j && j.method === 'panjang' ? 'selected' : '') + '>Panjang (Panjang x Jumlah)</option>' +
+            '<option value="pembesian" ' + (j && j.method === 'pembesian' ? 'selected' : '') + '>Pembesian (Diameter, Panjang, Jumlah)</option>' +
             '<option value="berat_baja" ' + (j && j.method === 'berat_baja' ? 'selected' : '') + '>Berat Baja (Panjang x kg/m x Jumlah)</option>' +
             '<option value="jumlah" ' + (j && j.method === 'jumlah' ? 'selected' : '') + '>Jumlah Unit / Titik</option>' +
             '<option value="manual" ' + (j && j.method === 'manual' ? 'selected' : '') + '>Input Volume Manual</option>' +
@@ -1364,6 +1629,7 @@
             luas: 'Panjang x Lebar x Jumlah',
             luas_dinding: '((Panjang x Tinggi) - Bukaan) x Jumlah',
             panjang: 'Panjang x Jumlah',
+            pembesian: 'Panjang x Jumlah x Berat (d^2 / 162)',
             berat_baja: 'Panjang x Berat/m x Jumlah',
             jumlah: 'Jumlah Unit',
             manual: 'Input Manual'
